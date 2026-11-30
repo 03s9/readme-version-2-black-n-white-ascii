@@ -15,6 +15,6 @@ Engenharia de dados, backend e ferramentas de IA: pipelines de dados, extração
 
 <img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/rain-portrait.gif" alt="Cavaleiro de pé em ASCII preto e branco" width="50%">
 
-[LinkedIn](https://www.linkedin.com/in/vitor-g%C3%B3ngora-29243a386) · [Repositórios](https://github.com/03s9?tab=repositories)
+[ASCII Field (cursor interativo)](https://03s9.github.io/readme-version-2-black-n-white-ascii/) · [LinkedIn](https://www.linkedin.com/in/vitor-g%C3%B3ngora-29243a386) · [Repositórios](https://github.com/03s9?tab=repositories)
 
 <!-- Trocar de perfil: copie este README.md para o repo 03s9/03s9 (as imagens usam URLs absolutas). Regenerar GIFs: python3 scripts/gen_ascii_knight.py -->

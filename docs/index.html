@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>03S9 — ASCII Field</title>
+<style>
+  :root{--bg:#0d0d0d}
+  html,body{margin:0;min-height:100%}
+  body{background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,#f5f5f5 5%,var(--bg)),var(--bg) 70%) fixed,var(--bg);color:#e8e8e8;font:16px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  main{min-height:100vh;display:grid;place-content:center;gap:16px;padding:32px;text-align:center}
+  h1{margin:0;font-size:clamp(32px,8vw,88px);letter-spacing:-.04em}
+  p{margin:0;color:#7c8797}
+  a{color:#fff}
+  /* additive overlay: never blocks the native cursor, clicks, hover or focus */
+  #ascii-field{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999}
+</style>
+<main>
+  <h1>03S9</h1>
+  <p>Mova o ponteiro: o campo ASCII escreve onde você passa.</p>
+  <p><a href="https://github.com/03s9/readme-version-2-black-n-white-ascii">README · cavaleiro ASCII</a> · <a href="https://github.com/03s9">GitHub</a></p>
+</main>
+<canvas id="ascii-field" aria-hidden="true"></canvas>
+<script>
+(() => {
+  const CFG = { cell: 8, reach: 40, life: 0.3, intensity: 0.4, ramp: " .:-=+*#%@", from: "#FFFFFF", to: "#7c8797", angle: 160 };
+  const canvas = document.getElementById("ascii-field");
+  const fine = matchMedia("(hover: hover) and (pointer: fine)");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let teardown = null;
+
+  function mount() {
+    const ctx = canvas.getContext("2d");
+    let cols, rows, heat, dpr, cw, ch, raf = 0, last = 0, ptr = null, grad;
+    const ac = new AbortController();
+
+    function size() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = canvas.clientWidth; ch = canvas.clientHeight;
+      canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.ceil(cw / CFG.cell); rows = Math.ceil(ch / CFG.cell);
+      heat = new Float32Array(cols * rows);
+      // CSS-style angle: 0deg = to top, 160deg ~ to bottom (slightly left)
+      const a = CFG.angle * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a);
+      const half = Math.abs(cw * dx) / 2 + Math.abs(ch * dy) / 2, cx = cw / 2, cy = ch / 2;
+      grad = ctx.createLinearGradient(cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half);
+      grad.addColorStop(0, CFG.from); grad.addColorStop(1, CFG.to);
+      ctx.font = `${CFG.cell * 1.15}px ui-monospace,"SF Mono",Menlo,Consolas,monospace`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    }
+
+    function frame(t) {
+      const dt = Math.min((t - (last || t)) / 1000, 0.1); last = t;
+      let reach = CFG.reach;
+      if (ptr) {
+        const el = document.elementFromPoint(ptr.x, ptr.y);
+        if (el && el.closest("a, button, input")) reach *= 1.5; // hover reaction on interactive targets
+        const r = Math.ceil(reach / CFG.cell), pc = ptr.x / CFG.cell, pr = ptr.y / CFG.cell;
+        for (let j = Math.max(0, (pr - r) | 0); j <= Math.min(rows - 1, pr + r); j++)
+          for (let i = Math.max(0, (pc - r) | 0); i <= Math.min(cols - 1, pc + r); i++) {
+            const d = Math.hypot((i + .5) * CFG.cell - ptr.x, (j + .5) * CFG.cell - ptr.y);
+            if (d < reach) { const k = j * cols + i; heat[k] = Math.min(1, heat[k] + (1 - d / reach) * CFG.intensity); }
+          }
+      }
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.fillStyle = grad;
+      const n = CFG.ramp.length - 1, fall = dt / CFG.life;
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const k = j * cols + i, h = heat[k];
+        if (h <= 0) continue;
+        const g = CFG.ramp[Math.round(h * n)];
+        if (g !== " ") ctx.fillText(g, (i + .5) * CFG.cell, (j + .5) * CFG.cell);
+        heat[k] = Math.max(0, h - fall);
+      }
+      raf = requestAnimationFrame(frame);
+    }
+
+    const move = e => { ptr = { x: e.clientX, y: e.clientY }; };
+    const leave = () => { ptr = null; };
+    addEventListener("pointermove", move, { passive: true, signal: ac.signal });
+    document.documentElement.addEventListener("pointerleave", leave, { signal: ac.signal });
+    const ro = new ResizeObserver(size); ro.observe(canvas);
+    size(); raf = requestAnimationFrame(frame);
+    teardown = () => { cancelAnimationFrame(raf); ac.abort(); ro.disconnect(); ctx.clearRect(0, 0, cw, ch); teardown = null; };
+  }
+
+  function sync() {
+    const want = fine.matches && !calm.matches; // coarse pointer / reduced motion: no effect (native cursor suffices)
+    if (want && !teardown) mount(); else if (!want && teardown) teardown();
+  }
+  fine.addEventListener("change", sync); calm.addEventListener("change", sync);
+  sync();
+})();
+</script>
+</html>
