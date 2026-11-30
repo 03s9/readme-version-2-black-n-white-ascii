@@ -2,20 +2,23 @@
 
 Run: python3 scripts/gen_ascii_svg.py   (needs pillow + numpy)
 Out: assets/rain-{stream,sword,portrait}.svg
-Layers: static calibrated-glyph knight (one <text> per row) + per-column falling streams (CSS translateY).
-shortcut: every column rains; tail <=16 glyphs, <=130KB/file; reduce COLS_RAIN density if GitHub chokes.
+Layers: static calibrated-glyph knight (rasterised PNG, embedded) + per-column falling streams (CSS translateY).
+shortcut: PNG base at 2x, stream every STRIDE columns; raise STRIDE if still janky.
 """
+import base64
+import io
 import random
 from pathlib import Path
 from xml.sax.saxutils import escape
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-from gen_ascii_knight import CHARS, CONTRAST, EXPOSURE, LEVELS, LONG, ROOT, SOURCES, ASSETS, build_atlas, delin, lin, load_source
+from gen_ascii_knight import CHARS, CONTRAST, EXPOSURE, LEVELS, LONG, ROOT, SOURCES, ASSETS, FONT, build_atlas, delin, lin, load_source
 
 CW = 4.0  # SVG units per cell column; row height = CW * 1.9
 RAMP = " .:-=+*#%@"
+STRIDE = 3  # one stream every 3rd column (was every column: ~3x fewer animated nodes)
 
 
 def knight_rows(path):
@@ -33,30 +36,45 @@ def knight_rows(path):
     return ["".join(ramp[v] for v in row) for row in idx], cols, rows
 
 
-def build(path, seed):
+def base_png(lines, cols, rows, light):
+    """Knight layer rasterised once (2x) so the browser does not re-lay-out ~22k glyphs every animation frame."""
+    sc, ch = 2, CW * 1.9
+    im = Image.new("L", (round(cols * CW * sc), round(rows * ch * sc)), 0)
+    d, f = ImageDraw.Draw(im), ImageFont.truetype(FONT, round(ch * 0.88 * sc))
+    for r, line in enumerate(lines):
+        for c, g in enumerate(line):
+            if g != " ":
+                d.text(((c + .5) * CW * sc, (r + .5) * ch * sc), g, font=f, fill=128, anchor="mm")
+    if light:
+        im = ImageOps.invert(im)
+    buf = io.BytesIO()
+    im.quantize(16).save(buf, "PNG", optimize=True)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def build(path, seed, light=False):
     rnd = random.Random(seed)
     lines, cols, rows = knight_rows(path)
     ch = CW * 1.9
     w, h = cols * CW, rows * ch
     fs = ch * 0.88
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:g} {h:.1f}" width="{w:g}" height="{h:.0f}" role="img" aria-label="Cavaleiro em ASCII preto e branco sob chuva de dados">',
-           f'<style>text{{font:{fs:.2f}px ui-monospace,Menlo,Consolas,monospace;fill:#fff;white-space:pre}}'
-           f'.k{{opacity:.5}}.c{{animation:f linear infinite}}'
-           f'@keyframes f{{to{{transform:translateY({h + 16 * ch:.0f}px)}}}}'
+    bg, ink = ("#fff", "#000") if light else ("#000", "#fff")
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {w:g} {h:.1f}" width="{w:g}" height="{h:.0f}" role="img" aria-label="Cavaleiro em ASCII preto e branco sob chuva de dados">',
+           f'<style>text{{font:{fs:.2f}px ui-monospace,Menlo,Consolas,monospace;fill:{ink}}}'
+           f'.c{{animation:f linear infinite}}'
+           f'@keyframes f{{to{{transform:translateY({h + 14 * ch:.0f}px)}}}}'
            '@media(prefers-reduced-motion:reduce){.c{animation:none}}</style>',
-           f'<rect width="100%" height="100%" fill="#000"/><g class="k" xml:space="preserve">']
-    for r, line in enumerate(lines):
-        out.append(f'<text y="{(r + 1) * ch:.1f}" textLength="{w:g}" lengthAdjust="spacing">{escape(line)}</text>')
-    out.append("</g>")
-    for c in range(cols):
-        n = rnd.randint(7, 16)
+           f'<rect width="100%" height="100%" fill="{bg}"/>',
+           f'<image width="{w:g}" height="{h:.1f}" href="data:image/png;base64,{base_png(lines, cols, rows, light)}"/>']
+    for c in range(1, cols, STRIDE):
+        n = rnd.randint(7, 14)
         dur = rnd.uniform(3.5, 8)
         spans = "".join(
             f'<tspan x="{(c + .5) * CW:.1f}" dy="{ch:.1f}"{" fill-opacity=\"1\"" if i >= n - 2 else ""}>{escape(rnd.choice(RAMP[3:]) if i < n - 1 else "@")}</tspan>'
             for i in range(n)
         )
         out.append(f'<g class="c" style="animation-duration:{dur:.1f}s;animation-delay:-{rnd.uniform(0, dur):.1f}s">'
-                   f'<text y="{-n * ch:.1f}" text-anchor="middle" fill-opacity=".45">{spans}</text></g>')
+                   f'<text y="{-n * ch:.1f}" text-anchor="middle" fill-opacity=".55">{spans}</text></g>')
     out.append("</svg>")
     return "".join(out)
 
@@ -64,9 +82,10 @@ def build(path, seed):
 def main():
     dst = ROOT / "assets"
     for i, (name, f) in enumerate(SOURCES.items()):
-        svg = build(ASSETS / f, i)
-        (dst / f"rain-{name}.svg").write_text(svg, encoding="utf-8")
-        print(name, len(svg) // 1024, "KB")
+        for light in (False, True):
+            svg = build(ASSETS / f, i, light)
+            (dst / f"rain-{name}{'-light' if light else ''}.svg").write_text(svg, encoding="utf-8")
+            print(name, "light" if light else "dark", len(svg) // 1024, "KB")
 
 
 if __name__ == "__main__":
