@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>03S9 — ASCII Data Lab</title>
+<style>
+  :root{--bg:#0d0d0d;--fg:#e8e8e8;--dim:#7c8797}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,#f5f5f5 5%,var(--bg)),var(--bg) 70%) fixed,var(--bg);color:var(--fg);font:14px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace;padding:20px}
+  main{max-width:1000px;margin:0 auto}
+  h1,h2{font:inherit;margin:0}
+  pre{margin:0;font:inherit;white-space:pre;overflow-x:auto}
+  .dim{color:var(--dim)}
+  nav a{color:var(--fg)}
+  .box{border:1px solid var(--dim);padding:10px 12px;margin:20px 0 14px}
+  .box>h2{margin:-20px 0 8px;background:var(--bg);display:inline-block;padding:0 6px;color:var(--dim)}
+  .presets{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;background:none;color:var(--fg);border:1px solid var(--dim);padding:3px 9px;cursor:pointer}
+  button:hover,button:focus-visible{background:var(--fg);color:var(--bg)}
+  button:disabled{opacity:.4;cursor:wait}
+  button.run{border-color:var(--fg)}
+  textarea{width:100%;height:150px;background:#000;color:var(--fg);border:1px solid var(--dim);font:inherit;padding:8px;resize:vertical}
+  #out{min-height:3em}
+  .err{color:#ff8a8a}
+  @media(prefers-reduced-motion:no-preference){.cur::after{content:"█";animation:b 1s steps(1) infinite}@keyframes b{50%{opacity:0}}}
+</style>
+<main>
+<pre aria-label="DATA LAB">
+ ____    _  _____  _      _        _    ____
+|  _ \  / \|_   _|/ \    | |      / \  | __ )
+| | | |/ _ \ | | / _ \   | |     / _ \ |  _ \
+| |_| / ___ \| |/ ___ \  | |___ / ___ \| |_) |
+|____/_/   \_\_/_/   \_\ |_____/_/   \_\____/
+</pre>
+<p class="dim">SQL real no navegador (DuckDB-WASM) sobre dados públicos do GitHub de 03s9. <span id="status" class="cur">carregando motor</span></p>
+<nav class="dim"><a href="../">cursor</a> · <a href="../diorama/">diorama</a> · <a href="../gallery/">gallery</a> · <a href="https://github.com/03s9">github</a></nav>
+
+<section class="box"><h2>tabelas</h2>
+<pre id="schema" class="dim">repos(name, language, stargazers_count, forks_count, size, created_at, pushed_at, fork, archived, open_issues_count)
+languages(repo, language, bytes)
+contributions(day, count, weekday)   -- weekday: 0 = domingo</pre></section>
+
+<section class="box"><h2>consultas prontas</h2><div class="presets" id="presets"></div></section>
+
+<section class="box"><h2>sql</h2>
+<textarea id="sql" spellcheck="false" aria-label="Consulta SQL"></textarea>
+<p><button class="run" id="run" disabled>▶ rodar (Ctrl+Enter)</button> <span id="meta" class="dim"></span></p></section>
+
+<section class="box"><h2>resultado</h2><pre id="out" aria-live="polite"></pre></section>
+</main>
+
+<script type="module">
+import * as duckdb from "https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm";
+
+const PRESETS = {
+  "linguagens (bytes)": "SELECT language, bytes FROM languages ORDER BY bytes DESC",
+  "participação %": "SELECT language, round(100.0 * bytes / sum(bytes) OVER (), 1) AS pct FROM languages ORDER BY pct DESC",
+  "por dia da semana": "SELECT weekday, sum(count) AS total FROM contributions GROUP BY weekday ORDER BY weekday",
+  "por mês": "SELECT strftime(day, '%Y-%m') AS mes, sum(count) AS total FROM contributions GROUP BY 1 ORDER BY 1",
+  "10 dias mais ativos": "SELECT day, count FROM contributions ORDER BY count DESC, day DESC LIMIT 10",
+  "maiores sequências": "WITH d AS (\n  SELECT day, day - to_days(CAST(row_number() OVER (ORDER BY day) AS INTEGER)) AS grp\n  FROM contributions WHERE count > 0)\nSELECT min(day) AS inicio, max(day) AS fim, count(*) AS dias\nFROM d GROUP BY grp ORDER BY dias DESC LIMIT 5",
+  "média móvel 7d": "SELECT day, count, round(avg(count) OVER (ORDER BY day ROWS 6 PRECEDING), 2) AS media7\nFROM contributions ORDER BY day DESC LIMIT 15",
+  "repos por tamanho": "SELECT name, language, size AS kb FROM repos ORDER BY size DESC",
+};
+const $ = id => document.getElementById(id);
+let conn;
+
+function fmt(v, type) {
+  if (v === null || v === undefined) return "NULL";
+  if (/Date|Timestamp/.test(type)) return new Date(Number(v)).toISOString().slice(0, /Date/.test(type) ? 10 : 19).replace("T", " ");
+  if (typeof v === "bigint" || /Decimal/.test(type)) return String(v);
+  if (typeof v === "number") return Number.isInteger(v) ? String(v) : String(Math.round(v * 1e4) / 1e4);
+  return String(v);
+}
+
+function ascii(table) {
+  const fields = table.schema.fields, names = fields.map(f => f.name);
+  const types = fields.map(f => String(f.type));
+  const all = table.toArray().map(r => { const o = r.toJSON(); return names.map((n, i) => ({ s: fmt(o[n], types[i]), num: /Int|Float|Decimal/.test(types[i]) })); });
+  const rows = all.slice(0, 60), more = all.length - rows.length;
+  let bar = false, max = 0;
+  if (rows.length > 1 && names.length >= 2 && rows.every(r => r[1].num)) { bar = true; max = Math.max(...rows.map(r => Math.abs(Number(r[1].s))), 1); }
+  const cols = names.map((n, i) => Math.min(30, Math.max(n.length, ...rows.map(r => r[i].s.length))));
+  const cell = (s, w, right) => { s = s.length > w ? s.slice(0, w - 1) + "…" : s; return " " + (right ? s.padStart(w) : s.padEnd(w)) + " "; };
+  const BW = 24, line = "+" + cols.map(w => "-".repeat(w + 2)).join("+") + (bar ? "+" + "-".repeat(BW + 2) : "") + "+";
+  const out = [line, "|" + names.map((n, i) => cell(n, cols[i], false)).join("|") + (bar ? "|" + cell("", BW, false) : "") + "|", line];
+  for (const r of rows) {
+    out.push("|" + r.map((c, i) => cell(c.s, cols[i], c.num)).join("|") + (bar ? "|" + cell("█".repeat(Math.round(Math.abs(Number(r[1].s)) / max * BW)), BW, false) : "") + "|");
+  }
+  out.push(line);
+  if (more > 0) out.push(`… +${more} linhas`);
+  return out.join("\n");
+}
+
+async function run() {
+  const t0 = performance.now();
+  try {
+    const table = await conn.query($("sql").value);
+    $("out").className = ""; $("out").textContent = ascii(table);
+    $("meta").textContent = `${table.numRows} linhas · ${Math.round(performance.now() - t0)} ms`;
+  } catch (e) { $("out").className = "err"; $("out").textContent = String(e.message || e); $("meta").textContent = ""; }
+}
+
+for (const [label, q] of Object.entries(PRESETS)) {
+  const b = document.createElement("button"); b.textContent = label;
+  b.onclick = () => { $("sql").value = q; if (conn) run(); };
+  $("presets").append(b);
+}
+$("sql").value = PRESETS["por mês"];
+$("run").onclick = run;
+$("sql").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); } });
+
+try {
+  const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
+  const url = URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`], { type: "text/javascript" }));
+  const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), new Worker(url));
+  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+  URL.revokeObjectURL(url);
+  conn = await db.connect();
+  for (const t of ["repos", "languages", "contributions"]) {
+    await db.registerFileText(`${t}.json`, await (await fetch(`data/${t}.json`)).text());
+    await conn.query(`CREATE TABLE ${t} AS SELECT * FROM read_json_auto('${t}.json')`);
+  }
+  $("status").className = ""; $("status").textContent = "motor pronto"; $("run").disabled = false;
+  run();
+} catch (e) { $("status").className = "err"; $("status").textContent = "falha ao iniciar: " + (e.message || e); }
+</script>
+</html>
