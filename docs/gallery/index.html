@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>03S9 — ASCII Gallery</title>
+<style>
+  :root{--bg:#0d0d0d;--fg:#e8e8e8;--dim:#7c8797}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,#f5f5f5 5%,var(--bg)),var(--bg) 70%) fixed,var(--bg);color:var(--fg);font:14px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace;padding:20px}
+  main{max-width:1100px;margin:0 auto}
+  h1{font:inherit;margin:0;font-size:20px;letter-spacing:.1em}
+  .dim{color:var(--dim)} a{color:var(--fg)}
+  .bar{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+  button{font:inherit;background:none;color:var(--fg);border:1px solid var(--dim);padding:3px 9px;cursor:pointer}
+  button:hover,button:focus-visible,button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+  .stage{border:1px solid var(--dim);line-height:0}
+  canvas{width:100%;height:auto;display:block}
+  footer{margin-top:14px}
+</style>
+<main>
+  <h1>03S9 // GALLERY</h1>
+  <p class="dim">Quatro peças em ASCII, código próprio, geradas campo a campo (sem malha, sem imagem).
+    <a href="../diorama/">diorama</a> · <a href="../datalab/">data lab</a> · <a href="../">cursor</a></p>
+  <div class="bar" id="bar" role="group" aria-label="Peças"></div>
+  <div class="stage"><canvas id="c" role="img" aria-label="Peça ASCII animada"></canvas></div>
+  <footer class="dim">Temas inspirados na série ASCII de JIN2 (<a href="https://instagram.com/jin_22ee">@jin_22ee</a>) — código e composição aqui são originais, nada foi copiado.
+  Espaço pausa · <span id="state"></span></footer>
+</main>
+<script>
+const CELL = 7, ASPECT = 1.9, RAMP = " .:-=+*#%@";
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const gauss = (x, w) => Math.exp(-(x * x) / (w * w));
+
+// Each piece: (t, px, py, g) -> intensity 0..1 ; px,py in [-1,1] vertically (px scaled by aspect), y down.
+const PIECES = {
+  "BLACK HOLE": { cell: (t, px, py) => {
+    const R0 = .3, r = Math.hypot(px, py), th = Math.atan2(py, px);
+    const flare = clamp((t - 6) * 2) * gauss(t - 6.3, .8);                         // one flash every loop
+    // thin photon ring, brighter on the side moving toward the viewer
+    let v = gauss(r - R0 * 1.12, .018 + .01 * flare) * (.65 + .35 * Math.cos(th - Math.PI * .85)) * (1 + flare);
+    // tilted accretion disk: ellipse, inner orbits turn faster (omega ~ r^-1.5)
+    const dx = px, dy = py / .26, rd = Math.hypot(dx, dy);
+    if (rd > .4 && rd < 1.05) {
+      const ang = Math.atan2(dy, dx) - t * .9 * Math.pow(rd, -1.5) * .35;
+      const streak = .55 + .45 * Math.sin(26 * rd + 5 * ang), falloff = Math.pow(1 - (rd - .4) / .65, 1.5);
+      const behind = py < 0 && r < R0 * 2.1;                                       // far side lensed above the shadow
+      if (!(py <= 0 && r < R0) || py > -.02) v += streak * falloff * (behind ? .55 : 1) * (1 + .35 * Math.cos(Math.atan2(dy, dx) - Math.PI * .8)) * .85;
+    }
+    // lensed upper arc of the far disk
+    if (py < 0 && r > R0 * 1.05 && r < R0 * 2.3) v += gauss(r - R0 * 1.55, .2) * (.5 + .5 * Math.sin(18 * r - t * 2)) * .7;
+    if (r < R0) v = 0;                                                             // the shadow
+    v += gauss(r - R0 * 1.12, .12) * (.12 + .1 * Math.sin(t * .7));               // soft glow
+    return clamp(v);
+  }},
+  "NIGHT TIDE": { cell: (t, px, py) => {
+    const hor = .1; let v = 0;
+    const mx = .42, my = -.5, md = Math.hypot(px - mx, py - my);
+    if (py < hor) {                                                                // sky: stars + moon + halo
+      if (hash(Math.floor(px * 90), Math.floor(py * 40)) > .985) v = .5 + .5 * Math.sin(t * 2 + px * 30);
+      v += md < .13 ? 1 : gauss(md - .13, .1) * .45;
+    } else {                                                                       // sea, perspective waves
+      const d = py - hor, k = 7 + d * 40;
+      const crest = .5 + .5 * Math.sin(px * k + t * 1.4 + Math.sin(py * 14 + t * .6) * 1.6 - d * 9);
+      v = .12 + .22 * crest * clamp(d * 4 + .3);
+      const refl = gauss(px - mx, .03 + d * .35) * (hash(Math.floor(px * 55), Math.floor(py * 35 + t * 2)) > .45 - d ? 1 : 0);
+      v += refl * .8 * (1 - d * .8);
+      if (d < .035) v = Math.max(v, .35);                                          // horizon line
+    }
+    return clamp(v);
+  }},
+  "SKIPPED A BEAT": { cell: (t, px, py) => {
+    const PERIOD = .9, BEATS = 6, SPAN = 3.2;                                      // seconds of trace on screen
+    const head = (t % SPAN) / SPAN * 2 - 1;                                        // sweep position, -1..1 (in half-widths)
+    const wx = px / 1.7;                                                           // trace spans the screen width
+    const age = ((head - wx) % 2 + 2) % 2;                                         // 0 at the sweep head, grows behind it
+    const tt = t - age / 2 * SPAN;                                                 // time that column was drawn at
+    const beat = Math.floor(tt / PERIOD), ph = (tt / PERIOD) - beat;
+    const skipped = beat % BEATS === BEATS - 1;                                    // the beat that never lands
+    let y = 0;
+    if (!skipped) y = .12 * gauss(ph - .15, .05) - .1 * gauss(ph - .27, .012) + .75 * gauss(ph - .3, .011) - .22 * gauss(ph - .33, .014) + .22 * gauss(ph - .55, .07);
+    else y = .06 * gauss(ph - .15, .05) + .02 * Math.sin(ph * 40) * gauss(ph - .4, .15);  // weak P wave, then nothing
+    const fade = Math.exp(-age * 1.6), line = gauss(py + y * .85, .028);
+    return clamp(line * (.25 + .75 * fade) + gauss(wx - head, .01) * gauss(py + y * .85, .12) * 1.2);
+  }},
+  "BUTTERFLY": { cell: (t, px, py, g) => {
+    if (!g.pts) {                                                                  // Fay's butterfly curve, rasterised per frame below
+      g.pts = []; for (let a = 0; a < 12 * Math.PI; a += .012) { const r = Math.exp(Math.sin(a)) - 2 * Math.cos(4 * a) + Math.pow(Math.sin((2 * a - Math.PI) / 24), 5); g.pts.push([Math.sin(a) * r, -Math.cos(a) * r]); }
+    }
+    if (g.frameT !== t) {
+      g.frameT = t; g.buf = new Float32Array(g.cols * g.rows);
+      const flap = .22 + .78 * Math.abs(Math.cos(t * 2.2)), bob = Math.sin(t * 1.1) * .03, S = .115;
+      for (const [x, y] of g.pts) {
+        const sx = (x * flap * S) / g.span + .5, sy = (y * S + bob) + .5 - .06;     // span: width/height ratio of the view
+        const ci = sx * g.cols, cj = sy * g.rows;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+          const i = Math.round(ci) + di, j = Math.round(cj) + dj; if (i < 0 || j < 0 || i >= g.cols || j >= g.rows) continue;
+          g.buf[j * g.cols + i] = Math.min(1, g.buf[j * g.cols + i] + .09 * gauss(Math.hypot((ci - i) * 1, (cj - j) * ASPECT), 1.4));
+        }
+      }
+      for (let j = Math.round((.5 - .06 + g.bob0) * g.rows) - 8; j < Math.round(g.rows * .5) + 10; j++) { const i = Math.round(g.cols / 2); if (j >= 0 && j < g.rows) g.buf[j * g.cols + i] = .9; }  // body
+    }
+    return g.buf[g.ci * 1 + 0] ?? 0;
+  }},
+};
+
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+let cols, rows, W, H, dpr, name = "BLACK HOLE", t = 0, paused = false, last = 0, g = {};
+function size() {
+  dpr = Math.min(devicePixelRatio || 1, 2); W = Math.min(1100, cv.parentElement.clientWidth); H = Math.round(W * .56);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W}/${H}`;
+  cols = Math.floor(W / CELL); rows = Math.floor(H / (CELL * ASPECT)); g = {}; draw();
+}
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  const cw = W / cols, ch = H / rows, half = H / 2;
+  const grad = ctx.createLinearGradient(0, 0, W * .4, H); grad.addColorStop(0, "#FFFFFF"); grad.addColorStop(1, "#7c8797"); ctx.fillStyle = grad;
+  ctx.font = `${ch * .95}px ui-monospace,"SF Mono",Menlo,Consolas,monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const piece = PIECES[name]; g.cols = cols; g.rows = rows; g.span = W / H; g.bob0 = 0;
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    g.ci = j * cols + i;
+    const px = ((i + .5) * cw - W / 2) / half, py = ((j + .5) * ch - H / 2) / half;
+    const v = piece.cell(t, px, py, g);
+    const k = Math.round(Math.pow(clamp(v), .85) * (RAMP.length - 1));
+    if (k > 0) ctx.fillText(RAMP[k], (i + .5) * cw, (j + .5) * ch);
+  }
+}
+for (const n of Object.keys(PIECES)) { const b = document.createElement("button"); b.textContent = n; b.setAttribute("aria-pressed", n === name); b.onclick = () => { name = n; t = 0; g = {}; document.querySelectorAll("#bar button").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); }; document.getElementById("bar").append(b); }
+addEventListener("keydown", e => { if (e.code === "Space" && e.target === document.body) { e.preventDefault(); paused = !paused; document.getElementById("state").textContent = paused ? "pausado" : ""; } });
+new ResizeObserver(size).observe(cv.parentElement);
+(function frame(ts) { const dt = Math.min((ts - (last || ts)) / 1000, .1); last = ts; if (cols && !paused && !calm.matches) { t += dt; draw(); } requestAnimationFrame(frame); })();
+document.getElementById("state").textContent = calm.matches ? "movimento reduzido: quadro estático" : "";
+size();
+</script>
+</html>

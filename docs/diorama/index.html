@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>03S9 — Diorama ASCII</title>
+<style>
+  :root{--bg:#0d0d0d;--fg:#e8e8e8;--dim:#7c8797}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,#f5f5f5 5%,var(--bg)),var(--bg) 70%) fixed,var(--bg);color:var(--fg);font:14px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace;padding:20px}
+  main{max-width:1100px;margin:0 auto}
+  h1{font:inherit;margin:0;font-size:20px;letter-spacing:.1em}
+  .dim{color:var(--dim)} a{color:var(--fg)}
+  .stage{border:1px solid var(--dim);margin:14px 0;line-height:0;touch-action:none;cursor:grab}
+  .stage:active{cursor:grabbing}
+  canvas{width:100%;height:auto;display:block}
+  #gl{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+  .bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  button{font:inherit;background:none;color:var(--fg);border:1px solid var(--dim);padding:3px 9px;cursor:pointer}
+  button:hover,button:focus-visible,button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+  #dossier{border:1px solid var(--dim);padding:10px 14px;min-height:7em;white-space:pre-wrap}
+  #dossier b{letter-spacing:.08em}
+</style>
+<main>
+  <h1>03S9 // DIORAMA</h1>
+  <p class="dim">Quarto isométrico renderizado em ASCII. Arraste para girar (ou use ← →), clique num objeto ou escolha abaixo.
+    <a href="../datalab/">data lab</a> · <a href="../gallery/">gallery</a> · <a href="../">cursor</a> · <a href="https://github.com/03s9">github</a></p>
+  <div class="bar" id="bar" role="group" aria-label="Objetos do quarto"></div>
+  <div class="stage" id="stage"><canvas id="view" role="img" aria-label="Diorama ASCII de um quarto com monitor, estante de mangás, toca-discos e rack de servidor"></canvas></div>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="dossier" aria-live="polite"></div>
+</main>
+
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+
+const CELL = 6, ASPECT = 1.9, RAMP = " .:-=+*#%@";
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const INFO = {
+  monitor: { name: "MONITOR · DATA LAB", text: "Engenharia de dados: pipelines, extração de documentos e análises em SQL.\nO Data Lab roda DuckDB direto no navegador sobre os seus dados públicos do GitHub.", link: ["../datalab/", "abrir o data lab"] },
+  shelf: { name: "ESTANTE · MANGÁ", text: "Fora do código: anime e mangá. Os cards de AniList do perfil vêm daqui.", link: ["https://github.com/03s9", "perfil no github"] },
+  turntable: { name: "TOCA-DISCOS · MÚSICA", text: "Música no repeat. As últimas faixas e os top artistas aparecem no card do Last.fm do perfil.", link: null },
+  rack: { name: "RACK · LLMs LOCAIS", text: "Agentes e LLMs locais, e motores de dados nativos em Rust.", link: ["https://github.com/03s9/native-data-engine-research", "native-data-engine-research"] },
+};
+
+// ---- scene (flat low-poly, greyscale: luma is all the ASCII pass reads) ----
+const scene = new THREE.Scene();
+const root = new THREE.Group(); scene.add(root);
+const mats = new Map();
+const mat = (v) => { const k = v; if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color: new THREE.Color(v, v, v), flatShading: true })); return mats.get(k); };
+const pick = [];
+function box(parent, w, h, d, x, y, z, v) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(v).clone()); m.position.set(x, y, z); parent.add(m); return m; }
+function group(key, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); g.userData.key = key; root.add(g); pick.push(g); return g; }
+
+box(root, 13, .3, 13, 0, -.15, 0, 0);                       // floor
+for (const [x, z] of [[-3.8, -2.1], [1.8, -2.1], [-3.8, -3.3], [1.8, -3.3]]) box(root, .22, 2, .22, x, 1, z, .45);  // desk legs
+box(root, 6, .25, 1.6, -1, 2.1, -2.7, .62);                   // desk top
+const mon = group("monitor", -1, 2.22, -2.8);
+box(mon, 3, 1.9, .16, 0, 1.2, 0, .75); box(mon, 2.7, 1.6, .05, 0, 1.2, .1, .96); box(mon, .5, .5, .4, 0, .25, 0, .5);
+box(root, 1.6, .08, .6, -1, 2.27, -2.2, .4);                  // keyboard
+const shelf = group("shelf", -5.2, 0, 1);
+box(shelf, 3.4, 4.6, .9, 0, 2.3, 0, .55);
+for (let r = 0; r < 4; r++) { box(shelf, 3.1, .08, .85, 0, .5 + r * 1.05, .02, .3); let x = -1.4; while (x < 1.3) { const w = .14 + (x * 7 % .1 + .1), h = .6 + ((x * 13) % .35 + .35); box(shelf, w, h, .6, x + w / 2, .54 + r * 1.05 + h / 2, .05, .45 + ((x * 31) % .5 + .5) * .5); x += w + .02; } }
+const tt = group("turntable", 4, 0, 1.2);
+box(tt, 2.6, 1, 2.2, 0, .5, 0, .42); box(tt, 2.4, .25, 2, 0, 1.12, 0, .7);
+const platter = new THREE.Mesh(new THREE.CylinderGeometry(.85, .85, .1, 24), mat(.2).clone()); platter.position.set(-.2, 1.3, 0); tt.add(platter);
+const label = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, .12, 16), mat(.95).clone()); label.position.y = .02; platter.add(label);
+box(tt, .1, .1, 1.1, .85, 1.35, -.2, .9);
+const rack = group("rack", 4.8, 0, -3.4);
+box(rack, 1.9, 4.4, 1.5, 0, 2.2, 0, .5);
+const leds = [];
+for (let i = 0; i < 6; i++) { box(rack, 1.7, .5, .1, 0, .6 + i * .65, .78, .62 + (i % 2) * .15); leds.push(box(rack, .12, .12, .12, .6, .6 + i * .65, .86, .9)); }
+
+scene.add(new THREE.AmbientLight(0xffffff, .55));
+const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(6, 12, 8); scene.add(sun);
+
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 100);
+cam.position.set(11, 10, 11); cam.lookAt(0, 1.6, 0);
+
+// ---- renderer: tiny WebGL target -> luma -> glyphs on a 2D canvas ----
+const view = document.getElementById("view"), vctx = view.getContext("2d");
+const gl = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: false, preserveDrawingBuffer: true });
+gl.setClearColor(0x000000, 1);
+const probe = document.createElement("canvas"), pctx = probe.getContext("2d", { willReadFrequently: true });
+let cols, rows, dpr, dispW, dispH;
+function size() {
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  dispW = Math.min(1100, document.getElementById("stage").clientWidth); dispH = Math.round(dispW * 0.56);
+  cols = Math.floor(dispW / CELL); rows = Math.floor(dispH / (CELL * ASPECT));
+  view.width = Math.round(dispW * dpr); view.height = Math.round(dispH * dpr);
+  view.style.aspectRatio = `${dispW} / ${dispH}`;
+  gl.setSize(cols, rows, false); probe.width = cols; probe.height = rows;
+  const fh = 10.5, a = dispW / dispH; // world height ~ 14 units
+  cam.left = -fh * a / 2; cam.right = fh * a / 2; cam.top = fh / 2; cam.bottom = -fh / 2; cam.updateProjectionMatrix();
+  dirty = true;
+}
+let dirty = true, yaw = 0.0, hover = null, selected = null, drag = null, t = 0;
+function draw() {
+  root.rotation.y = yaw;
+  gl.render(scene, cam);
+  pctx.drawImage(gl.domElement, 0, 0, cols, rows);
+  const px = pctx.getImageData(0, 0, cols, rows).data;
+  vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  vctx.fillStyle = "#000"; vctx.fillRect(0, 0, dispW, dispH);
+  const cw = dispW / cols, ch = dispH / rows;
+  vctx.font = `${ch * 0.95}px ui-monospace,"SF Mono",Menlo,Consolas,monospace`;
+  vctx.textAlign = "center"; vctx.textBaseline = "middle";
+  const grad = vctx.createLinearGradient(0, 0, dispW * .4, dispH);
+  grad.addColorStop(0, "#FFFFFF"); grad.addColorStop(1, "#7c8797"); vctx.fillStyle = grad;
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const k = (j * cols + i) * 4, l = (0.2126 * px[k] + 0.7152 * px[k + 1] + 0.0722 * px[k + 2]) / 255;
+    if (l < .16) continue; // floor/background stay blank (the field is empty until something is lit)
+    const g = RAMP[Math.min(RAMP.length - 1, Math.round(Math.pow(l, .6) * (RAMP.length - 1)))];
+    if (g !== " ") vctx.fillText(g, (i + .5) * cw, (j + .5) * ch);
+  }
+}
+function setGlow(g, on) { g.traverse(o => { if (o.isMesh) o.material.emissive = new THREE.Color(on ? 0.35 : 0, on ? 0.35 : 0, on ? 0.35 : 0); }); }
+function focus(key) {
+  selected = key; for (const g of pick) setGlow(g, g.userData.key === key);
+  document.querySelectorAll("#bar button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === key));
+  const d = document.getElementById("dossier"), i = INFO[key];
+  d.replaceChildren(); const b = document.createElement("b"); b.textContent = `+-- ${i.name} --+`; d.append(b, "\n" + i.text + "\n");
+  if (i.link) { const a = document.createElement("a"); a.href = i.link[0]; a.textContent = "-> " + i.link[1]; d.append(a); }
+  dirty = true;
+}
+for (const [k, i] of Object.entries(INFO)) { const b = document.createElement("button"); b.dataset.k = k; b.textContent = i.name.split(" · ")[0]; b.setAttribute("aria-pressed", "false"); b.onclick = () => focus(k); document.getElementById("bar").append(b); }
+document.getElementById("dossier").textContent = "Clique num objeto do quarto.";
+
+// ---- pointer / keyboard ----
+const ray = new THREE.Raycaster(), stage = document.getElementById("stage");
+function hit(e) {
+  const r = view.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1)), cam);
+  const h = ray.intersectObjects(pick, true)[0]; let o = h && h.object; while (o && !o.userData.key) o = o.parent; return o ? o.userData.key : null;
+}
+stage.addEventListener("pointerdown", e => { drag = { x: e.clientX, yaw, moved: false }; stage.setPointerCapture(e.pointerId); });
+stage.addEventListener("pointermove", e => {
+  if (drag) { const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; yaw = drag.yaw + dx * 0.008; dirty = true; }
+  else { const k = hit(e); stage.style.cursor = k ? "pointer" : "grab"; if (k !== hover) { hover = k; for (const g of pick) setGlow(g, g.userData.key === hover || g.userData.key === selected); dirty = true; } }
+});
+stage.addEventListener("pointerup", e => { if (drag && !drag.moved) { const k = hit(e); if (k) focus(k); } drag = null; });
+addEventListener("keydown", e => { if (e.key === "ArrowLeft") { yaw -= .1; dirty = true; } if (e.key === "ArrowRight") { yaw += .1; dirty = true; } });
+new ResizeObserver(size).observe(stage);
+
+// ---- single rAF loop; spin/blink only when motion is allowed ----
+(function frame() {
+  t += 1 / 60;
+  if (!calm.matches) {
+    platter.rotation.y += 0.05; if (!drag) yaw += 0.0015;
+    leds.forEach((l, i) => l.material.emissive.setScalar(Math.sin(t * 3 + i * 1.7) > 0 ? .8 : 0));
+    dirty = true;
+  }
+  if (dirty && cols > 0 && rows > 0) { dirty = false; draw(); }
+  requestAnimationFrame(frame);
+})();
+size();
+</script>
+</html>
