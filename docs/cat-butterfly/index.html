@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>03S9 — ASCII Cat × Butterfly</title>
+<style>
+  :root{--bg:#0d0d0d;--fg:#e8e8e8;--dim:#7c8797}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace;padding:20px}
+  main{max-width:1100px;margin:0 auto}
+  h1{font:inherit;margin:0;font-size:20px;letter-spacing:.1em}
+  .dim{color:var(--dim)} a{color:var(--fg)}
+  .stage{border:1px solid var(--dim);border-radius:8px;overflow:hidden;line-height:0;margin:12px 0;background:#000}
+  canvas{width:100%;height:auto;display:block}
+  label{display:inline-flex;gap:8px;align-items:center}
+  input[type=range]{accent-color:var(--fg)}
+  .row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+</style>
+<main>
+  <h1>03S9 // CAT × BUTTERFLY</h1>
+  <p class="dim">GIF convertido em ASCII, com movimento próprio dos caracteres: advecção por fluxo óptico, ondulação de glifos onde há movimento, vento nas folhas e brilho nas flores.
+    <a href="../">cursor</a> · <a href="../gallery/">gallery</a> · <a href="../diorama/">diorama</a></p>
+  <div class="stage"><canvas id="c" role="img" aria-label="Gato cheirando uma borboleta, em ASCII animado"></canvas></div>
+  <div class="row">
+    <label>movimento <input id="mo" type="range" min="0" max="1" step=".05" value="1" aria-label="Intensidade do movimento"> <span id="mov">1.00</span></label>
+    <span class="dim">0 = só conversão · 1 = todas as camadas · espaço pausa · <span id="state"></span></span>
+  </div>
+  <p class="dim">Código próprio; o GIF de origem não é meu, é usado só como entrada local.</p>
+</main>
+<script>
+const CHARS = " .:+*#%@", BANDS = 16, STAB = .5, THR = .07, EXPO = 1.6, CON = 1.15, GLOW = .55;
+const RESP = 1 - .85 * STAB, HYST = 2.5 * STAB / (BANDS - 1), FLOW_K = .9, WIND = .7;
+const hash = a => { const s = Math.sin(a * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const $ = id => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const q = new URLSearchParams(location.search);
+
+let D, rgb, flow, gw, gh, n, cell, atlas, cv, ctx, img;
+let ema, held, mm, first = true, f = 0, motion = 1, paused = false, acc = 0, last = 0;
+
+function buildAtlas() {
+  const FONTF = '"SF Mono","DejaVu Sans Mono",Menlo,Consolas,monospace', fam = px => `800 ${px}px ui-monospace,${FONTF}`;
+  const big = document.createElement("canvas"); big.width = big.height = cell * 4; const g = big.getContext("2d", { willReadFrequently: true });
+  const ink = (px, ch) => {
+    g.clearRect(0, 0, big.width, big.height); g.fillStyle = "#fff"; g.font = fam(px); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ch, cell * 2, cell * 2);
+    const d = g.getImageData(0, 0, big.width, big.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+    for (let y = 0; y < big.height; y++) for (let x = 0; x < big.width; x++) if (d[(y * big.width + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    return x1 < 0 ? null : { d, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  };
+  let best = 4;
+  for (let px = 4; px < 40; px++) { const bs = [...CHARS].map(c => ink(px, c)).filter(Boolean); if (Math.max(...bs.map(b => b.h)) <= cell * .86 && Math.max(...bs.map(b => b.w)) <= cell * .9) best = px; }
+  atlas = [...CHARS].map(ch => {
+    const t = new Float32Array(cell * cell), b = ink(best, ch); if (!b) return t;
+    const ox = (cell - b.w) >> 1, oy = (cell - b.h) >> 1;
+    for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) t[(oy + y) * cell + ox + x] = b.d[((b.y0 + y) * big.width + b.x0 + x) * 4 + 3] / 255;
+    return t;
+  });
+}
+
+const clampI = (v, m) => v < 0 ? 0 : v > m ? m : v;
+function bil(a, x, y, stride = 1, off = 0) {          // bilinear, replicate border
+  x = Math.min(Math.max(x, 0), gw - 1); y = Math.min(Math.max(y, 0), gh - 1);
+  const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(x0 + 1, gw - 1), y1 = Math.min(y0 + 1, gh - 1), fx = x - x0, fy = y - y0;
+  const p = (xx, yy) => a[(yy * gw + xx) * stride + off];
+  return (p(x0, y0) * (1 - fx) + p(x1, y0) * fx) * (1 - fy) + (p(x0, y1) * (1 - fx) + p(x1, y1) * fx) * fy;
+}
+const K7 = [.0044, .054, .242, .399, .242, .054, .0044];
+function blur(a) {
+  const t = new Float32Array(a.length), o = new Float32Array(a.length);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let s = 0; for (let k = -3; k <= 3; k++) s += a[y * gw + clampI(x + k, gw - 1)] * K7[k + 3]; t[y * gw + x] = s; }
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let s = 0; for (let k = -3; k <= 3; k++) s += t[clampI(y + k, gh - 1) * gw + x] * K7[k + 3]; o[y * gw + x] = s; }
+  return o;
+}
+
+function step(fr) {
+  const N = gw * gh, fi = fr % n, mo = motion, phase = 2 * Math.PI * fi / n;
+  const R = new Float32Array(N * 3), fl = new Float32Array(N * 2), mag = new Float32Array(N);
+  for (let i = 0; i < N * 3; i++) R[i] = rgb[fi * N * 3 + i] / 255;
+  for (let i = 0; i < N * 2; i++) fl[i] = flow[fi * N * 2 + i] / 16;
+  for (let i = 0; i < N; i++) mag[i] = Math.hypot(fl[i * 2], fl[i * 2 + 1]);
+  let src = R;
+  if (mo) {                                            // 3. wind on still foliage
+    const mask = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const r = R[i * 3], g = R[i * 3 + 1], b = R[i * 3 + 2]; mask[i] = (g > r * 1.1 && g > b * 1.1 && g > .18 && mag[i] < .5) ? 1 : 0; }
+    const gm = blur(mask); src = new Float32Array(N * 3);
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      const i = y * gw + x, dx = WIND * mo * (1 - y / gh) * Math.sin(y * .55 + phase + 6.2832 * hash(y)) * gm[i];
+      for (let c = 0; c < 3; c++) src[i * 3 + c] = bil(R, x + dx, y, 3, c);
+    }
+  }
+  const tone = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const cc = [0, 1, 2].map(k => Math.min(1, Math.max(0, (src[i * 3 + k] - .5) * CON + .5)));
+    tone[i] = Math.min(1, Math.max(0, (cc[0] * .299 + cc[1] * .587 + cc[2] * .114) * EXPO));
+  }
+  if (first) { ema = tone.slice(); mm = new Float32Array(N); held = tone.map(t => Math.floor(t * (BANDS - 1)) / (BANDS - 1)); first = false; }
+  const ne = new Float32Array(N), nh = new Float32Array(N), nm = new Float32Array(N), glyph = new Uint8Array(N), ink = new Float32Array(N * 3);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+    const i = y * gw + x; let pe = ema[i], ph = held[i];
+    if (mo) {                                          // 1. flow advection
+      const mx = x - fl[i * 2] * FLOW_K * mo, my = y - fl[i * 2 + 1] * FLOW_K * mo;
+      pe = bil(ema, mx, my); ph = held[clampI(Math.round(my), gh - 1) * gw + clampI(Math.round(mx), gw - 1)];
+    }
+    const e = pe + (tone[i] - pe) * RESP, want = Math.floor(e * (BANDS - 1)) / (BANDS - 1);
+    const h = Math.abs(want - ph) > HYST ? want : ph;
+    const m = mm[i] + (Math.min(1, mag[i] * 1.5) - mm[i]) * .6;   // 2. shimmer
+    ne[i] = e; nh[i] = h; nm[i] = m;
+    const band = Math.round(h * (BANDS - 1));
+    glyph[i] = (((band + Math.floor(mo * (m * 3 + m * 4 * Math.sin(phase)))) % 8) + 8) % 8;
+    let lit = e < THR ? 0 : Math.pow(e, GLOW);
+    const r = src[i * 3], g = src[i * 3 + 1], b = src[i * 3 + 2], mx3 = Math.max(r, g, b, 1e-4);
+    if (mo && e > .85 && Math.min(r, g, b) / mx3 > .7) lit *= 1 + .25 * mo * Math.sin(2 * phase + 6.2832 * hash(x * 7.3 + y));
+    lit = Math.min(lit, 1.25);
+    ink[i * 3] = Math.min(1, r / mx3 * lit); ink[i * 3 + 1] = Math.min(1, g / mx3 * lit); ink[i * 3 + 2] = Math.min(1, b / mx3 * lit);
+  }
+  ema = ne; held = nh; mm = nm;
+  paint(glyph, ink);
+}
+
+function paint(glyph, ink) {
+  const W = gw * cell, d = img.data;
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+    const i = y * gw + x, t = atlas[glyph[i]], r = ink[i * 3], g = ink[i * 3 + 1], b = ink[i * 3 + 2];
+    for (let j = 0; j < cell; j++) { let p = ((y * cell + j) * W + x * cell) * 4; for (let k = 0; k < cell; k++, p += 4) { const a = t[j * cell + k]; d[p] = a * r * 255 + .5; d[p + 1] = a * g * 255 + .5; d[p + 2] = a * b * 255 + .5; } }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+(async function main() {
+  D = await (await fetch("data.json")).json(); gw = D.gw; gh = D.gh; n = D.n; cell = D.cell;
+  rgb = b64(D.rgb); flow = new Int8Array(b64(D.flow).buffer);
+  cv = $("c"); cv.width = gw * cell; cv.height = gh * cell; ctx = cv.getContext("2d"); img = ctx.createImageData(cv.width, cv.height); for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
+  buildAtlas();
+  $("mo").oninput = e => { motion = +e.target.value; $("mov").textContent = motion.toFixed(2); };
+  addEventListener("keydown", e => { if (e.code === "Space" && e.target === document.body) { e.preventDefault(); paused = !paused; $("state").textContent = paused ? "pausado" : ""; } });
+  if (q.has("still")) { motion = +(q.get("mo") ?? 1); for (let i = 0; i <= +q.get("still"); i++) step(i); window.__done = true; return; }
+  for (let i = 0; i < n; i++) step(i);                  // warm-up loop: state is continuous at the loop seam
+  if (calm.matches) { paused = true; step(20); $("state").textContent = "movimento reduzido: quadro estático"; return; }
+  (function tick(ts) { const dt = Math.min(ts - (last || ts), 250); last = ts; if (!paused) { acc += dt; while (acc >= D.delay) { acc -= D.delay; step(f++); } } requestAnimationFrame(tick); })(0);
+})().catch(e => { $("state").textContent = "erro: " + e.message; });
+</script>
+</html>
