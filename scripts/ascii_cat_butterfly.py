@@ -23,7 +23,7 @@ FONT, FONT_BOLD_IDX = "/System/Library/Fonts/Menlo.ttc", 1
 # config (cellSize 22 @ refScale = min(W,H)/1080)
 BW = 1100                       # backing long edge
 CHARS = " .:+*#%@"
-BANDS, STAB, THR, EXPO, CON, GLOW = 16, 0.5, 0.07, 1.6, 1.15, 0.55
+BANDS, STAB, THR, EXPO, CON, GLOW = 16, 0.5, 0.07, 1.8, 1.15, 0.45
 RESP = 1 - 0.85 * STAB
 HYST = 2.5 * STAB / (BANDS - 1)
 FLOW_K, WIND_AMP = 0.9, 0.7
@@ -182,7 +182,7 @@ def write_gif(frames, delay_ms):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--check", action="store_true"); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--check", action="store_true"); ap.add_argument("--motion", type=float, default=1.0); a = ap.parse_args()
     frames, delays = load_frames()
     W, H, cell, gw, gh = geometry(frames[0].size)
     print(f"gif {frames[0].size} n={len(frames)} delay={set(delays)}ms | backing {W}x{H} cell={cell} grid={gw}x{gh}")
@@ -191,7 +191,7 @@ def main():
     atlas = build_atlas(cell)
     print(f"flow |mean|={np.hypot(flow[..., 0], flow[..., 1]).mean():.3f} cells  max={np.abs(flow).max():.2f}")
     plain = render(rgb, flow, atlas, motion=0.0)
-    moving = render(rgb, flow, atlas, motion=1.0)
+    moving = render(rgb, flow, atlas, motion=a.motion)
     for name, fr in (("motion=0", plain), ("motion=1", moving)):
         s0, med, _ = seam(fr)
         print(f"{name}: seam diff {s0:.3f} vs median adjacent {med:.3f} (ratio {s0 / med:.2f}, want <= 1.5)")

@@ -27,7 +27,7 @@
   <p class="dim">Código próprio; o GIF de origem não é meu, é usado só como entrada local.</p>
 </main>
 <script>
-const CHARS = " .:+*#%@", BANDS = 16, STAB = .5, THR = .07, EXPO = 1.6, CON = 1.15, GLOW = .55;
+const CHARS = " .:+*#%@", BANDS = 16, STAB = .5, THR = .07, EXPO = 1.8, CON = 1.15, GLOW = .45;
 const RESP = 1 - .85 * STAB, HYST = 2.5 * STAB / (BANDS - 1), FLOW_K = .9, WIND = .7;
 const hash = a => { const s = Math.sin(a * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
