@@ -5,20 +5,51 @@
 <style>
   :root{--bg:#050505;--fg:#e8e8e8;--dim:#7c8797}
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;font:13px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
-  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-  #fx{pointer-events:none}
-  .ui{position:fixed;left:16px;right:16px;top:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;pointer-events:none;text-shadow:0 0 6px #000}
+  html,body{margin:0;background:var(--bg);color:var(--fg);scroll-behavior:smooth;font:13px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  #c,#fx{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+  #fx{pointer-events:none;z-index:1}
+  .hero{height:100vh;position:relative}
+  .cue{position:absolute;right:16px;bottom:12px;color:var(--dim);text-shadow:0 0 6px #000;animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(5px)}}
+  .comic{position:relative;z-index:2;background:#050505;padding:72px 16px 110px;border-top:1px solid #222}
+  .comic h2{font:inherit;font-size:22px;letter-spacing:.14em;margin:0 auto 4px;max-width:1100px}
+  .comic .lead{max-width:1100px;margin:0 auto 30px;color:var(--dim)}
+  .strip{display:grid;grid-template-columns:repeat(12,1fr);gap:22px;max-width:1100px;margin:0 auto}
+  .panel{position:relative;margin:0;border:3px solid var(--fg);box-shadow:8px 8px 0 #2a2a2a;background:#000;line-height:0;overflow:hidden}
+  .panel canvas{width:100%;height:auto;display:block;cursor:crosshair}
+  .p1{grid-column:1/-1} .p2{grid-column:1/8} .p3{grid-column:8/-1;grid-row:2/4} .p4{grid-column:1/8;grid-row:3}
+  .cap{position:absolute;left:0;top:0;background:var(--fg);color:#050505;padding:3px 10px;font:700 12px/1.4 ui-monospace,monospace;letter-spacing:.12em}
+  .sfx{position:absolute;right:14px;bottom:10px;font:900 italic clamp(26px,5vw,60px)/1 Impact,"Arial Black",sans-serif;color:transparent;-webkit-text-stroke:2px var(--fg);transform:rotate(-6deg);letter-spacing:.04em;pointer-events:none;animation:wob 2.4s ease-in-out infinite}
+  .s2{left:14px;right:auto;bottom:10px;transform:rotate(4deg)}
+  @keyframes wob{50%{transform:rotate(-3deg) scale(1.06)}}
+  .p4{display:grid;place-items:center;line-height:1.5;padding:26px;background:radial-gradient(#2c2c2c 1px,transparent 1.4px) 0 0/7px 7px,#050505}
+  .p4 .bal{background:var(--fg);color:#050505;padding:14px 18px;border-radius:50% / 40%;max-width:420px;text-align:center;font-weight:700;position:relative}
+  .p4 .bal::after{content:"";position:absolute;left:30px;bottom:-16px;border:10px solid transparent;border-top:18px solid var(--fg);border-bottom:0}
+  @media(max-width:760px){.p2,.p3,.p4{grid-column:1/-1;grid-row:auto}}
+  @media(prefers-reduced-motion:reduce){.sfx,.cue{animation:none}}
+  .ui{z-index:5;background:linear-gradient(#050505cc,#05050500);padding:4px 0 14px;left:0;right:0;padding-inline:16px}
+  .ui{position:fixed;left:16px;right:16px;top:0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;pointer-events:none;text-shadow:0 0 6px #000}
   .ui h1{font:inherit;margin:0;letter-spacing:.12em;font-size:15px}
   .ui nav,.ui .hint{color:var(--dim)} .ui a{color:var(--fg);pointer-events:auto}
   .hint{position:fixed;left:16px;bottom:12px;transition:opacity 1.2s;text-shadow:0 0 6px #000}
   .hint.off{opacity:0}
 </style>
-<canvas id="c" aria-label="Três cavaleiros em ASCII sob chuva de dados; mova o mouse para soltar faíscas, clique para uma explosão" role="img"></canvas>
+<div class="hero"><canvas id="c" aria-label="Três cavaleiros em ASCII sob chuva de dados; mova o mouse para soltar faíscas, clique para uma explosão" role="img"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="ui"><h1>03S9 // KNIGHTS</h1>
   <nav><a href="../">cursor</a> · <a href="../cat-butterfly/">cat × butterfly</a></nav></div>
 <div class="hint" id="hint">mova o mouse · clique = explosão · segure = chuva de faíscas · espaço pausa</div>
+<div class="cue" aria-hidden="true">role ↓</div></div>
+<main class="comic" id="comic">
+  <h2>CAPÍTULO ÚNICO</h2>
+  <p class="lead">Três quadros, o mesmo cavaleiro. Cada vídeo foi convertido em ASCII e anima quando entra na tela; passe o mouse para acender os caracteres.</p>
+  <section class="strip">
+    <figure class="panel p1"><canvas data-src="v1.json" aria-label="Cavaleiro de pé, de costas, olhando o horizonte, em ASCII animado" role="img"></canvas><figcaption class="cap">I — O HORIZONTE</figcaption><span class="sfx">WHOOOSH</span></figure>
+    <figure class="panel p2"><canvas data-src="v2.json" aria-label="Cavaleiro ajoelhado apoiado na espada, em ASCII animado" role="img"></canvas><figcaption class="cap">II — O PESO DA ESPADA</figcaption><span class="sfx s2">CLANK…</span></figure>
+    <figure class="panel p3"><canvas data-src="v3.json" aria-label="Cavaleiro deitado entre flores, em ASCII animado" role="img"></canvas><figcaption class="cap">III — O DESCANSO</figcaption></figure>
+    <div class="panel p4"><div class="bal">…e o campo continuou florindo.</div></div>
+  </section>
+</main>
 <script>
 const RAMP = " .:-=+*#%@", RAIN = ".:-=+*#%@01", FONT = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -161,7 +192,7 @@ function move(e) {
   mouse.x = x; mouse.y = y; mouse.ts = e.timeStamp; mouse.seen = true; $("hint").classList.add("off");
 }
 addEventListener("pointermove", move);
-addEventListener("pointerdown", e => { move(e); mouse.down = true; if (calm) return; burst(e.clientX, e.clientY, 90, 620); waves.push({ x: e.clientX, y: e.clientY, r: 0, a: 1 }); addHeat(e.clientX, e.clientY, 120, .9); });
+addEventListener("pointerdown", e => { move(e); if (scrollY > H) return; mouse.down = true; if (calm) return; burst(e.clientX, e.clientY, 90, 620); waves.push({ x: e.clientX, y: e.clientY, r: 0, a: 1 }); addHeat(e.clientX, e.clientY, 120, .9); });
 addEventListener("pointerup", () => mouse.down = false);
 addEventListener("pointercancel", () => mouse.down = false);
 document.addEventListener("pointerleave", () => { mouse.seen = false; mouse.down = false; });
@@ -172,7 +203,55 @@ addEventListener("resize", size);
   await loadLayers(); size(); place();
   window.__ready = true;
   if (calm) { frame(0); return; }
-  (function tick(ts) { const dt = Math.min((ts - (last || ts)) / 1000, .05); last = ts; if (!paused) frame(dt); requestAnimationFrame(tick); })(0);
+  (function tick(ts) { const dt = Math.min((ts - (last || ts)) / 1000, .05); last = ts; if (!paused && scrollY < H * 1.05) frame(dt); requestAnimationFrame(tick); })(0);
 })().catch(e => { document.body.append("erro: " + e.message); });
+</script>
+<script>
+// ---- comic panels: play the converted videos (levels -> calibrated ramp) when on screen --------------------
+(function () {
+  const FONT = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace', calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const dprC = () => Math.min(devicePixelRatio || 1, 2);
+  const panels = [];
+  const pal = new Map();
+  function colour(l, tint) {                         // l: 0..1 tone, tint: 0..63 hue class (4 levels per channel)
+    const k = (Math.round(l * 15) << 6) | tint; let c = pal.get(k); if (c) return c;
+    const L = Math.pow(Math.round(l * 15) / 15, .85), r = ((tint >> 4) & 3) / 3, g = ((tint >> 2) & 3) / 3, b = (tint & 3) / 3;
+    c = `rgb(${Math.round(255 * L * (.6 + .4 * r))},${Math.round(255 * L * (.6 + .4 * g))},${Math.round(255 * L * (.6 + .4 * b))})`; pal.set(k, c); return c;
+  }
+  async function init(cv) {
+    const d = await (await fetch(cv.dataset.src)).json();
+    const P = { cv, ctx: cv.getContext("2d"), d, fr: b64(d.frames), tint: b64(d.tint), on: false, last: -1, t0: 0, mx: -99, my: -99 };
+    P.size = () => { const dpr = dprC(), w = cv.clientWidth || 600; P.cw = w / d.cols; P.ch = P.cw * d.aspect; cv.width = Math.round(w * dpr); cv.height = Math.round(P.ch * d.rows * dpr); P.dpr = dpr; P.last = -1; };
+    cv.addEventListener("pointermove", e => { const r = cv.getBoundingClientRect(); P.mx = (e.clientX - r.left) / P.cw; P.my = (e.clientY - r.top) / P.ch; P.last = -1; });
+    cv.addEventListener("pointerleave", () => { P.mx = P.my = -99; P.last = -1; });
+    P.size(); new ResizeObserver(P.size).observe(cv);
+    panels.push(P); io.observe(cv); draw(P, Math.floor(d.n / 3));
+  }
+  function draw(P, f) {
+    const { ctx, d, cw, ch } = P, N = d.cols * d.rows, off = f * N, W = d.cols * cw, Hh = d.rows * ch;
+    ctx.setTransform(P.dpr, 0, 0, P.dpr, 0, 0); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, Hh);
+    ctx.font = `700 ${ch * .88}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const buckets = new Map(), top = d.levels - 1;
+    for (let j = 0; j < d.rows; j++) for (let i = 0; i < d.cols; i++) {
+      const k = j * d.cols + i; let lv = P.fr[off + k];
+      const sp = Math.max(0, 1 - Math.hypot(i - P.mx, (j - P.my) * 1.9) / 10);       // hover spotlight: light up + flicker
+      if (sp > 0) lv = Math.min(top, lv + Math.round(sp * 9 + Math.random() * sp * 4));
+      if (lv < 1) continue;
+      const key = (Math.round(lv / top * 15) << 6) | P.tint[k]; let b = buckets.get(key); if (!b) buckets.set(key, b = []);
+      b.push(d.ramp[lv], (i + .5) * cw, (j + .5) * ch);
+    }
+    for (const [key, b] of buckets) { ctx.fillStyle = colour((key >> 6) / 15, key & 63); for (let n = 0; n < b.length; n += 3) ctx.fillText(b[n], b[n + 1], b[n + 2]); }
+  }
+  const io = new IntersectionObserver(es => es.forEach(e => { const P = panels.find(p => p.cv === e.target); if (P) { P.on = e.isIntersecting; P.t0 = performance.now(); } }), { threshold: .2 });
+  (function tick(now) {
+    for (const P of panels) if (P.on && !calm) {
+      const f = Math.floor((now - P.t0) / 1000 * P.d.fps) % P.d.n;
+      if (f !== P.last || P.mx > -90) { P.last = f; draw(P, f); }
+    }
+    requestAnimationFrame(tick);
+  })(0);
+  document.querySelectorAll(".panel canvas").forEach(init);
+})();
 </script>
 </html>
