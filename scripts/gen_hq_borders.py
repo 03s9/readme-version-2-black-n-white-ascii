@@ -11,7 +11,7 @@ SRC, OUT = ROOT / "assets/src", ROOT / "docs/knights/b"
 ENGR = SRC / "hand-drawn-illustration-roses-surrounding-sword_471526-9624.png"
 BURN = SRC / "textura-de-papel-queimado-realista_23-2149119792.png"
 MOSS = SRC / "moss-blog.jpg"
-INK, CREAM = np.array([0x14, 0x18, 0x1f], float), np.array([0xcf, 0xc6, 0xb0], float)
+INK, CREAM = np.array([0x14, 0x18, 0x1f], float), np.array([0xb4, 0xab, 0x94], float)  # engraved clippings, aged a bit darker than #cfc6b0
 OUT.mkdir(parents=True, exist_ok=True)
 rng = np.random.default_rng(7)
 
@@ -84,8 +84,8 @@ def moss(name, W, H, seed, corner=False):
     col = cv2.cvtColor(hsv.clip(0, 255).astype(np.uint8), cv2.COLOR_HSV2RGB)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     n = smooth_noise(H, W, 40, 5, seed); n2 = smooth_noise(H, W, 9, 3, seed + 1)
-    if corner:  # dense blob in the bottom-left corner
-        d = np.sqrt((xx / W) ** 2 + ((H - yy) / H) ** 2); dens = 1.15 - d * 1.25
+    if corner:  # round clump (used for corners and on flowers)
+        d = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2); dens = 1.3 - d * 1.15  # round clump
     else:       # dense along the bottom, fading upward and toward both ends
         up = yy / H; ends = np.minimum(xx, W - 1 - xx) / (W * .18)
         dens = up ** .9 * 1.15 * np.clip(ends, 0, 1) ** .6 - .1
