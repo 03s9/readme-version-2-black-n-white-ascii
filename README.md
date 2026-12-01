@@ -1,6 +1,6 @@
 <picture>
-  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/rain-portrait.svg">
-  <img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/rain-stream.svg" alt="Cavaleiro em ASCII colorido sob chuva de dados" title="Cavaleiro ASCII — data rain" width="100%">
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/shimmer-portrait.gif">
+  <img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/shimmer-stream.gif" alt="Cavaleiro em ASCII colorido com tremor de vídeo" title="Cavaleiro ASCII — tremor" width="100%">
 </picture>
 
 # 03S9 — Vitor Góngora
@@ -20,9 +20,9 @@ Sou o Vitor. Trabalho com engenharia de dados, backend e ferramentas de IA: pipe
 <details>
 <summary><b>▶ Galeria ASCII (clique para abrir)</b></summary>
 
-<img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/rain-sword.svg" alt="Cavaleiro de espada erguida em ASCII colorido" title="Cavaleiro de espada erguida" width="100%">
+<img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/shimmer-sword.gif" alt="Cavaleiro de espada erguida em ASCII colorido" title="Cavaleiro de espada erguida" width="100%">
 
-<img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/rain-portrait.svg" alt="Cavaleiro de pé em ASCII colorido" title="Cavaleiro de pé" width="50%">
+<img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/shimmer-portrait.gif" alt="Cavaleiro de pé em ASCII colorido" title="Cavaleiro de pé" width="50%">
 
 </details>
 
@@ -35,4 +35,4 @@ Sou o Vitor. Trabalho com engenharia de dados, backend e ferramentas de IA: pipe
 
 [Gato × borboleta (animado, com slider)](https://03s9.github.io/readme-version-2-black-n-white-ascii/cat-butterfly/ "Versão interativa do GIF em ASCII") · [ASCII Field (cursor interativo)](https://03s9.github.io/readme-version-2-black-n-white-ascii/ "Página com o cursor ASCII ao vivo") · [LinkedIn](https://www.linkedin.com/in/vitor-g%C3%B3ngora-29243a386 "LinkedIn de Vitor Góngora") · [Repositórios](https://github.com/03s9?tab=repositories "Todos os repositórios do 03s9")
 
-<!-- Trocar de perfil: copie este README.md para o repo 03s9/03s9 (as imagens usam URLs absolutas). Regenerar SVGs: python3 scripts/gen_ascii_svg.py (papel preto, cor da fonte em cada célula) -->
+<!-- Trocar de perfil: copie este README.md para o repo 03s9/03s9 (as imagens usam URLs absolutas). Regenerar GIFs: python3 scripts/gen_ascii_shimmer.py ( papel preto, cor da fonte em cada célula) -->
