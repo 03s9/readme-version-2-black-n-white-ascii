@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>03S9 — Knights</title>
+<style>
+  :root{--bg:#050505;--fg:#e8e8e8;--dim:#7c8797}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;font:13px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #fx{pointer-events:none}
+  .ui{position:fixed;left:16px;right:16px;top:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;pointer-events:none;text-shadow:0 0 6px #000}
+  .ui h1{font:inherit;margin:0;letter-spacing:.12em;font-size:15px}
+  .ui nav,.ui .hint{color:var(--dim)} .ui a{color:var(--fg);pointer-events:auto}
+  .hint{position:fixed;left:16px;bottom:12px;transition:opacity 1.2s;text-shadow:0 0 6px #000}
+  .hint.off{opacity:0}
+</style>
+<canvas id="c" aria-label="Três cavaleiros em ASCII sob chuva de dados; mova o mouse para soltar faíscas, clique para uma explosão" role="img"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="ui"><h1>03S9 // KNIGHTS</h1>
+  <nav><a href="../">cursor</a> · <a href="../cat-butterfly/">cat × butterfly</a> · <a href="../gallery/">gallery</a> · <a href="../datalab/">data lab</a> · <a href="https://github.com/03s9/readme-version-2-black-n-white-ascii">repo</a></nav></div>
+<div class="hint" id="hint">mova o mouse · clique = explosão · segure = chuva de faíscas · espaço pausa</div>
+<script>
+const RAMP = " .:-=+*#%@", RAIN = ".:-=+*#%@01", FONT = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d"), fx = $("fx"), fc = fx.getContext("2d");
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+// ---- layers: low-res cell grids (1 px = 1 cell) -------------------------------------------------
+const LAYERS = [  // fit: how the grid is placed on screen; a = opacity, par = mouse parallax (cells)
+  { n: "stream",   fit: "cover",                         a: .42, par: 1.2 },
+  { n: "sword",    fit: { w: .64, right: 0, mid: .52 }, a: .95, par: -2.2 },
+  { n: "portrait", fit: { h: .94, left: .02, mid: .5 }, a: 1.0, par: 3.0 },
+];
+let cols, rows, cw, ch, dpr, W, H;
+const mouse = { x: -1e3, y: -1e3, vx: 0, vy: 0, down: false, seen: false, px: -1e3, py: -1e3 };
+let heat, rain, sparks = [], waves = [], t = 0, paused = calm, last = 0;
+
+function load(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; }); }
+async function loadLayers() {
+  for (const L of LAYERS) {
+    const im = await load(`k-${L.n}.png`), c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+    const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data; L.w = c.width; L.h = c.height;
+    L.rgb = d; L.lum = new Float32Array(c.width * c.height);
+    for (let i = 0; i < L.lum.length; i++) { const v = (d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114) / 255; L.lum[i] = Math.pow(Math.min(1, Math.max(0, (v - .14) / .72)), 1.3); }  // contrast curve: figure reads out of the haze
+  }
+}
+function place() {   // map screen cells -> layer cells (scale/offset), recomputed on resize
+  for (const L of LAYERS) {
+    if (L.fit === "cover") { const s = Math.max(cols / L.w, rows / L.h); L.s = s; L.ox = (cols - L.w * s) / 2; L.oy = (rows - L.h * s) / 2; }
+    else {
+      const s = L.fit.w ? L.fit.w * cols / L.w : L.fit.h * rows / L.h; L.s = s;
+      L.ox = L.fit.right !== undefined ? cols - L.w * s - L.fit.right * cols : L.fit.left * cols;
+      L.oy = L.fit.mid * rows - L.h * s / 2;
+    }
+  }
+}
+function size() {
+  dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  for (const c of [cv, fx]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  cw = Math.max(5.5, Math.min(8, W / 190)); ch = cw * 1.9; cols = Math.ceil(W / cw); rows = Math.ceil(H / ch);
+  heat = new Float32Array(cols * rows);
+  rain = Array.from({ length: cols }, (_, c) => ({ y: -Math.random() * rows * 2, v: 9 + Math.random() * 22, len: 6 + Math.random() * 14, g: hash(c, 1) }));
+  if (LAYERS[0].lum) place();
+}
+
+// ---- colours (cached strings) -------------------------------------------------------------------
+const cache = new Map();
+function colour(l, h, tint) {            // l: 0..1 light, h: 0..1 heat (orange), tint: 0..1 source tint amount
+  const k = (Math.round(l * 15) << 8) | (Math.round(h * 7) << 4) | Math.round(tint * 3);
+  let s = cache.get(k); if (s) return s;
+  const g = Math.round(l * 15) / 15 * 255, hh = Math.round(h * 7) / 7;
+  const r = g + (255 - g) * hh * .0 + hh * (255 - g * .2), gg = g * (1 - hh * .45) + hh * 150, b = g * (1 - hh * .85) + hh * 30;
+  s = `rgb(${Math.min(255, r) | 0},${Math.min(255, gg) | 0},${Math.min(255, b) | 0})`; cache.set(k, s); return s;
+}
+
+// ---- sparks -------------------------------------------------------------------------------------
+function spark(x, y, vx, vy, life = .5 + Math.random() * .9) { if (sparks.length < 1400) sparks.push({ x, y, vx, vy, life, max: life, px: x, py: y }); }
+function burst(x, y, n, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.25 + Math.random()); spark(x, y, Math.cos(a) * s, Math.sin(a) * s - sp * .15); } }
+function addHeat(x, y, rad, amt) {
+  const cx = x / cw, cy = y / ch, r = rad / cw;
+  for (let j = Math.max(0, (cy - r) | 0); j < Math.min(rows, cy + r + 1); j++) for (let i = Math.max(0, (cx - r) | 0); i < Math.min(cols, cx + r + 1); i++) {
+    const d = Math.hypot(i - cx, (j - cy) * 1.9) / r; if (d < 1) heat[j * cols + i] = Math.min(1.4, heat[j * cols + i] + amt * (1 - d) * (1 - d));
+  }
+}
+function stepSparks(dt) {
+  fc.setTransform(dpr, 0, 0, dpr, 0, 0); fc.clearRect(0, 0, W, H); fc.globalCompositeOperation = "lighter"; fc.lineCap = "round";
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i]; p.life -= dt; if (p.life <= 0) { sparks.splice(i, 1); continue; }
+    p.px = p.x; p.py = p.y; p.vy += 760 * dt; p.vx *= 1 - 1.6 * dt; p.vy *= 1 - 1.1 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.y > H) { p.y = H; p.vy *= -.35; p.vx *= .6; }                      // bounce off the floor
+    const k = p.life / p.max;
+    fc.strokeStyle = k > .65 ? `rgba(255,248,230,${k})` : k > .3 ? `rgba(255,185,90,${k * 1.2})` : `rgba(255,90,30,${k * 1.6})`;
+    fc.lineWidth = 0.6 + 2.2 * k; fc.beginPath(); fc.moveTo(p.px, p.py); fc.lineTo(p.x - p.vx * .012, p.y - p.vy * .012); fc.stroke();
+    if (k > .15) addHeat(p.x, p.y, 28, .09 * k);
+  }
+  for (let i = waves.length - 1; i >= 0; i--) {                             // shockwave ring
+    const w = waves[i]; w.r += 820 * dt; w.a -= 1.25 * dt; if (w.a <= 0) { waves.splice(i, 1); continue; }
+    fc.strokeStyle = `rgba(255,220,170,${w.a * .55})`; fc.lineWidth = 1.5 + 6 * w.a; fc.beginPath(); fc.arc(w.x, w.y, w.r, 0, 6.283); fc.stroke();
+    const n = 60; for (let k = 0; k < n; k++) { const a = k / n * 6.283; addHeat(w.x + Math.cos(a) * w.r, w.y + Math.sin(a) * w.r, 24, .22 * w.a); }
+  }
+}
+
+// ---- frame --------------------------------------------------------------------------------------
+const buckets = new Map();
+function frame(dt) {
+  t += dt;
+  const mx = mouse.seen ? (mouse.x / W - .5) : 0, my = mouse.seen ? (mouse.y / H - .5) : 0;
+  const mcx = mouse.x / cw, mcy = mouse.y / ch;
+  // rain
+  for (let c = 0; c < cols; c++) { const r = rain[c]; r.y += r.v * dt * (1 + (Math.abs(c - mcx) < 6 ? .8 : 0)); if (r.y - r.len > rows) { r.y = -Math.random() * rows * .8; r.v = 9 + Math.random() * 22; r.len = 6 + Math.random() * 14; } }
+  // emit
+  if (!calm) {
+    if (mouse.seen && (Math.abs(mouse.vx) + Math.abs(mouse.vy) > 40)) { const n = Math.min(10, ((Math.hypot(mouse.vx, mouse.vy) / 160) | 0) + 1); for (let i = 0; i < n; i++) spark(mouse.x, mouse.y, mouse.vx * .22 + (Math.random() - .5) * 220, mouse.vy * .22 - Math.random() * 180); addHeat(mouse.x, mouse.y, 70, .16); }
+    if (mouse.down) for (let i = 0; i < 6; i++) spark(mouse.x + (Math.random() - .5) * 20, mouse.y, (Math.random() - .5) * 420, -120 - Math.random() * 380);
+    if (Math.random() < dt * 2.2) spark(Math.random() * W, H + 4, (Math.random() - .5) * 60, -260 - Math.random() * 300, 1.2 + Math.random());   // rising embers
+  }
+  mouse.vx *= .85; mouse.vy *= .85;
+  stepSparks(dt);
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = "#050505"; ctx.fillRect(0, 0, W, H);
+  ctx.font = `700 ${ch * .92}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  buckets.clear();
+  for (let j = 0; j < rows; j++) {
+    const jr = Math.sin(t * 2.3 + (j >> 1) * 1.7 + hash(j >> 1, 0) * 6.28);                  // per-row-band tremor, stronger near the cursor
+    const near = Math.max(0, 1 - Math.abs(j - mcy) / 14);
+    for (let i = 0; i < cols; i++) {
+      const hi = heat[j * cols + i];
+      let l = 0, tint = 0, rc = 0, gc = 0, bc = 0;
+      const jit = jr * (.35 + 1.8 * near * Math.max(0, 1 - Math.abs(i - mcx) / 26)) * (calm ? 0 : 1);
+      for (const L of LAYERS) {
+        const lx = Math.floor((i - L.ox - jit - mx * L.par) / L.s), ly = Math.floor((j - L.oy - my * L.par * .5) / L.s);
+        if (lx < 0 || ly < 0 || lx >= L.w || ly >= L.h) continue;
+        const k = ly * L.w + lx, v = L.lum[k] * L.a;
+        if (v > l) { l = v; rc = L.rgb[k * 4]; gc = L.rgb[k * 4 + 1]; bc = L.rgb[k * 4 + 2]; }
+      }
+      const spot = near > 0 ? Math.max(0, 1 - Math.hypot(i - mcx, (j - mcy) * 1.9) / 20) : 0;
+      l = Math.min(1, l * (.78 + .5 * spot) + (calm ? 0 : spot * .12));
+      // rain
+      const r = rain[i], d = r.y - j; let rl = 0, head = false;
+      if (!calm && d >= 0 && d < r.len) { rl = Math.pow(1 - d / r.len, 1.8) * .55; head = d < 1; }
+      const lum = Math.min(1, Math.max(l, rl * .9) + hi * .55 + (head ? .5 : 0));
+      if (lum < .06) continue;
+      let ch_;
+      if (head || (rl > l && rl > .1)) ch_ = RAIN[(hash(i, j + (t * 12 | 0)) * RAIN.length) | 0];
+      else ch_ = RAMP[Math.min(RAMP.length - 1, (l * (RAMP.length - 1) + .5) | 0)];
+      if (ch_ === " ") ch_ = RAMP[Math.max(1, Math.round(lum * 3))];
+      const key = (Math.round(Math.min(1, lum) * 15) << 8) | (Math.round(Math.min(1, hi) * 7) << 4);
+      let b = buckets.get(key); if (!b) buckets.set(key, b = []); b.push(ch_, (i + .5) * cw, (j + .5) * ch);
+    }
+  }
+  for (const [key, b] of buckets) { ctx.fillStyle = colour((key >> 8) / 15, ((key >> 4) & 15) / 7, 0); for (let n = 0; n < b.length; n += 3) ctx.fillText(b[n], b[n + 1], b[n + 2]); }
+  for (let n = 0; n < heat.length; n++) heat[n] *= 1 - 3.1 * dt;
+}
+
+// ---- input --------------------------------------------------------------------------------------
+function move(e) {
+  const x = e.clientX, y = e.clientY;
+  if (mouse.seen) { mouse.vx = (x - mouse.x) / Math.max(1e-3, (e.timeStamp - (mouse.ts || e.timeStamp - 16)) / 1000); mouse.vy = (y - mouse.y) / Math.max(1e-3, (e.timeStamp - (mouse.ts || e.timeStamp - 16)) / 1000); }
+  mouse.x = x; mouse.y = y; mouse.ts = e.timeStamp; mouse.seen = true; $("hint").classList.add("off");
+}
+addEventListener("pointermove", move);
+addEventListener("pointerdown", e => { move(e); mouse.down = true; if (calm) return; burst(e.clientX, e.clientY, 90, 620); waves.push({ x: e.clientX, y: e.clientY, r: 0, a: 1 }); addHeat(e.clientX, e.clientY, 120, .9); });
+addEventListener("pointerup", () => mouse.down = false);
+addEventListener("pointercancel", () => mouse.down = false);
+document.addEventListener("pointerleave", () => { mouse.seen = false; mouse.down = false; });
+addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); paused = !paused; } });
+addEventListener("resize", size);
+
+(async function main() {
+  await loadLayers(); size(); place();
+  window.__ready = true;
+  if (calm) { frame(0); return; }
+  (function tick(ts) { const dt = Math.min((ts - (last || ts)) / 1000, .05); last = ts; if (!paused) frame(dt); requestAnimationFrame(tick); })(0);
+})().catch(e => { document.body.append("erro: " + e.message); });
+</script>
+</html>

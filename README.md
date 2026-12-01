@@ -21,11 +21,11 @@ Sou o Vitor. Trabalho com engenharia de dados, backend e ferramentas de IA: pipe
 
 <img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/likings-galaxy.gif" alt="Galáxia espiral em ASCII, girando devagar" title="Campo de partículas — galáxia em ASCII contínuo" width="100%">
 
-Fora do código: anime, mangá e música. Os cartões abaixo são dados reais (AniList e Last.fm), atualizados pelo workflow do meu perfil principal.
+Fora do código: anime, mangá e música. Os cartões abaixo são dados reais (AniList e Last.fm), extraídos do meu perfil principal.
 
-<img src="https://raw.githubusercontent.com/03s9/03s9/main/assets/generated/anilist.svg" alt="AniList: estatísticas de anime e mangá, o que estou assistindo e lendo e meus favoritos" title="AniList" width="100%">
+<img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/likings-anilist.svg" alt="AniList: estatísticas de anime e mangá, o que estou assistindo e lendo e meus favoritos" title="AniList" width="100%">
 
-<img src="https://raw.githubusercontent.com/03s9/03s9/main/assets/generated/music.svg" alt="Last.fm: últimas músicas ouvidas e top artistas" title="Last.fm" width="100%">
+<img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/likings-music.svg" alt="Last.fm: últimas músicas ouvidas e top artistas" title="Last.fm" width="100%">
 
 <details>
 <summary><b>▶ Galeria ASCII (clique para abrir)</b></summary>
@@ -43,6 +43,6 @@ Fora do código: anime, mangá e música. Os cartões abaixo são dados reais (A
 | [arxiv-research-miner](https://github.com/03s9/arxiv-research-miner "Mineração de papers do arXiv — Python") | Mineração de papers do arXiv | Python |
 | [native-data-engine-research](https://github.com/03s9/native-data-engine-research "Pesquisa de motor de dados nativo — Rust") | Pesquisa de motor de dados nativo | Rust |
 
-[Gato × borboleta (animado, com slider)](https://03s9.github.io/readme-version-2-black-n-white-ascii/cat-butterfly/ "Versão interativa do GIF em ASCII") · [ASCII Field (cursor interativo)](https://03s9.github.io/readme-version-2-black-n-white-ascii/ "Página com o cursor ASCII ao vivo") · [LinkedIn](https://www.linkedin.com/in/vitor-g%C3%B3ngora-29243a386 "LinkedIn de Vitor Góngora") · [Repositórios](https://github.com/03s9?tab=repositories "Todos os repositórios do 03s9")
+[Knights (site interativo, chuva e faíscas)](https://03s9.github.io/readme-version-2-black-n-white-ascii/knights/ "Os três cavaleiros sob chuva de dados, com faíscas") · [Gato × borboleta (animado, com slider)](https://03s9.github.io/readme-version-2-black-n-white-ascii/cat-butterfly/ "Versão interativa do GIF em ASCII") · [ASCII Field (cursor interativo)](https://03s9.github.io/readme-version-2-black-n-white-ascii/ "Página com o cursor ASCII ao vivo") · [LinkedIn](https://www.linkedin.com/in/vitor-g%C3%B3ngora-29243a386 "LinkedIn de Vitor Góngora") · [Repositórios](https://github.com/03s9?tab=repositories "Todos os repositórios do 03s9")
 
 <!-- Trocar de perfil: copie este README.md para o repo 03s9/03s9 (as imagens usam URLs absolutas). Regenerar GIFs: python3 scripts/gen_ascii_shimmer.py ( papel preto, cor da fonte em cada célula) -->
