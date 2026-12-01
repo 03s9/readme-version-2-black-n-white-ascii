@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 120 120" width="120" height="120">
+<defs>
+<pattern id="d" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0V3" stroke="#14181f" stroke-width="1.5"/></pattern>
+<pattern id="x" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><path d="M0 0L2.4 2.4M2.4 0L0 2.4" stroke="#14181f" stroke-width=".9"/></pattern>
+<path id="p" d="M0 -8C-11 -20 -9 -42 0 -57C9 -42 11 -20 0 -8Z"/>
+</defs>
+<g stroke="#14181f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<g transform="rotate(12)" fill="#cfc6b0">
+<use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(25.7)"/><use href="#p" transform="rotate(51.4)"/><use href="#p" transform="rotate(77.1)"/><use href="#p" transform="rotate(102.9)"/><use href="#p" transform="rotate(128.6)"/><use href="#p" transform="rotate(154.3)"/><use href="#p" transform="rotate(180)"/><use href="#p" transform="rotate(205.7)"/><use href="#p" transform="rotate(231.4)"/><use href="#p" transform="rotate(257.1)"/><use href="#p" transform="rotate(282.9)"/><use href="#p" transform="rotate(308.6)"/><use href="#p" transform="rotate(334.3)"/>
+</g>
+<g transform="rotate(12)" stroke-width="1" fill="none">
+<path id="v" d="M0 -16V-46M-3 -18C-4 -28 -4 -38 -2 -48M3 -18C4 -28 4 -38 2 -48"/>
+<use href="#v" transform="rotate(25.7)"/><use href="#v" transform="rotate(51.4)"/><use href="#v" transform="rotate(77.1)"/><use href="#v" transform="rotate(102.9)"/><use href="#v" transform="rotate(128.6)"/><use href="#v" transform="rotate(154.3)"/><use href="#v" transform="rotate(180)"/><use href="#v" transform="rotate(205.7)"/><use href="#v" transform="rotate(231.4)"/><use href="#v" transform="rotate(257.1)"/><use href="#v" transform="rotate(282.9)"/><use href="#v" transform="rotate(308.6)"/><use href="#v" transform="rotate(334.3)"/>
+</g>
+<circle r="17" fill="#cfc6b0" stroke-width="2.4"/>
+<circle r="17" fill="url(#x)" stroke="none"/>
+<circle r="9" fill="url(#d)" stroke-width="1.6"/>
+<path d="M-12 -6A14 14 0 0 1 4 -14" fill="none" stroke-width="1.2"/>
+</g></svg>
