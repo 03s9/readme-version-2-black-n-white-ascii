@@ -2,6 +2,11 @@
 <html lang="pt-BR">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>03S9 — Knights</title>
+<meta name="description" content="Três cavaleiros em ASCII sob chuva de dados, com faíscas, e um capítulo de três vídeos convertidos em ASCII, em quadros de papel velho e rasgado.">
+<meta name="theme-color" content="#050505">
+<meta property="og:title" content="03S9 — Knights"><meta property="og:type" content="website">
+<meta property="og:description" content="Cavaleiros em ASCII, chuva de dados, faíscas e um capítulo em quadros rasgados.">
+<meta property="og:image" content="https://03s9.github.io/readme-version-2-black-n-white-ascii/knights/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <style>
   :root{--bg:#050505;--fg:#e8e8e8;--dim:#7c8797}
   *{box-sizing:border-box}
@@ -39,7 +44,7 @@
   .sfx{position:absolute;z-index:4;right:22px;bottom:16px;font:900 clamp(28px,5.4vw,66px)/1 Impact,Haettenschweiler,"Arial Narrow Bold","Arial Black",sans-serif;text-transform:uppercase;color:#d9d3c3;opacity:.5;letter-spacing:.05em;transform:rotate(-4deg);pointer-events:none;mix-blend-mode:screen;-webkit-mask:var(--rub) 0 0/160px;mask:var(--rub) 0 0/160px;text-shadow:2px 1px 0 rgba(0,0,0,.6)}
   .s2{left:22px;right:auto;transform:rotate(3deg)}
   .p4{align-self:stretch;display:grid;place-items:center;line-height:1.5;padding:30px;min-height:150px;background:transparent}
-  .p4 .gr{inset:0;background:var(--grain),radial-gradient(#3a3a38 1px,transparent 1.5px) 0 0/7px 7px,radial-gradient(ellipse at 70% 30%,rgba(70,55,35,.5),transparent 55%),#161514;box-shadow:inset 0 0 60px 10px #000,0 0 0 3px rgba(0,0,0,.65)}
+  .p4 .gr{inset:0;background:var(--grain),radial-gradient(#3a3a38 1px,transparent 1.5px) 0 0/7px 7px,radial-gradient(ellipse at 70% 30%,rgba(70,55,35,.5),transparent 55%),#161514;box-shadow:inset 0 0 60px 10px #000,0 0 0 3px rgba(0,0,0,.65);filter:brightness(.42) contrast(1.25)}
   .p4 .bal{position:relative;z-index:4;background:var(--grain),#b9b19b;background-blend-mode:multiply,normal;color:var(--ink);padding:16px 22px;max-width:380px;text-align:left;font:700 13px/1.6 ui-monospace,"Courier New",monospace;text-transform:uppercase;letter-spacing:.14em;text-shadow:1px 0 0 rgba(26,23,19,.4);transform:rotate(1.4deg);filter:drop-shadow(0 4px 5px #000)}
   @media(max-width:760px){.comic{padding-inline:26px}.p2,.p3,.p4{grid-column:1/-1;grid-row:auto}.strip{gap:50px;grid-template-rows:none}.p4{align-self:start}}
   @media(prefers-reduced-motion:reduce){.cue{animation:none}.grain,.panel{animation:none}}
@@ -53,7 +58,7 @@
 <div class="hero"><canvas id="c" aria-label="Três cavaleiros em ASCII sob chuva de dados; mova o mouse para soltar faíscas, clique para uma explosão" role="img"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="ui"><h1>03S9 // KNIGHTS</h1>
-  <nav><a href="../">cursor</a> · <a href="../cat-butterfly/">cat × butterfly</a></nav></div>
+  <nav><a href="#comic">capítulo ↓</a> · <a href="../">cursor</a> · <a href="../cat-butterfly/">cat × butterfly</a></nav></div>
 <div class="hint" id="hint">mova o mouse · clique = explosão · segure = chuva de faíscas · espaço pausa</div>
 <div class="cue" aria-hidden="true">role ↓</div></div>
 <main class="comic" id="comic">
@@ -271,7 +276,7 @@ addEventListener("resize", size);
   async function init(cv) {
     const d = await (await fetch(cv.dataset.src)).json();
     const P = { cv, ctx: cv.getContext("2d"), d, fr: b64(d.frames), tint: b64(d.tint), on: false, last: -1, t0: 0, mx: -99, my: -99 };
-    P.size = () => { const dpr = dprC(), w = cv.clientWidth || 600; P.cw = w / d.cols; P.ch = P.cw * d.aspect; cv.width = Math.round(w * dpr); cv.height = Math.round(P.ch * d.rows * dpr); P.dpr = dpr; P.last = -1; };
+    P.size = () => { const dpr = dprC(), w = cv.clientWidth || 600; P.cw = w / d.cols; P.ch = P.cw * d.aspect; cv.width = Math.round(w * dpr); cv.height = Math.round(P.ch * d.rows * dpr); P.dpr = dpr; P.last = -1; draw(P, P.cur ?? Math.floor(d.n / 3)); };   // resizing clears the canvas: repaint now, even off-screen
     cv.addEventListener("pointermove", e => { const r = cv.getBoundingClientRect(); P.mx = (e.clientX - r.left) / P.cw; P.my = (e.clientY - r.top) / P.ch; P.last = -1; });
     cv.addEventListener("pointerleave", () => { P.mx = P.my = -99; P.last = -1; });
     P.size(); new ResizeObserver(P.size).observe(cv);
@@ -279,6 +284,7 @@ addEventListener("resize", size);
   }
   function draw(P, f) {
     const { ctx, d, cw, ch } = P, N = d.cols * d.rows, off = f * N, W = d.cols * cw, Hh = d.rows * ch;
+    P.cur = f;
     ctx.setTransform(P.dpr, 0, 0, P.dpr, 0, 0); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, Hh);
     ctx.font = `700 ${ch * .88}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const buckets = new Map(), top = d.levels - 1;
