@@ -20,7 +20,8 @@
   .comic{position:relative;z-index:2;overflow-x:clip;background:radial-gradient(ellipse at 50% 40%,transparent 35%,#000 105%),#0b0a09;padding:96px 52px 140px;isolation:isolate}
   .comic h2{font:700 24px/1 ui-monospace,"SF Mono",Menlo,monospace;text-transform:uppercase;letter-spacing:.32em;margin:0 auto 10px;max-width:1100px;color:#bdb6a4;opacity:.85;-webkit-mask:var(--rub) 0 0/160px;mask:var(--rub) 0 0/160px;text-shadow:1px 1px 0 #000,-1px 0 0 rgba(255,255,255,.12)}
   .comic h2::after{content:"";display:block;width:260px;height:2px;margin-top:10px;background:#bdb6a4;opacity:.5}
-  .comic .lead{max-width:1100px;margin:0 auto 46px;color:#8a8576}
+  .comic .lead{max-width:1100px;margin:0 auto 124px;color:#8a8576;position:relative;z-index:6;text-shadow:0 0 8px #050505}
+  .comic h2{position:relative;z-index:6}
   .grain{position:absolute;inset:0;z-index:6;pointer-events:none;background:var(--grain);mix-blend-mode:overlay;opacity:.55;will-change:background-position;animation:grain .9s steps(1) infinite}
   @keyframes grain{0%{background-position:0 0}16%{background-position:-37px 53px}33%{background-position:71px -29px}50%{background-position:-83px -61px}66%{background-position:29px 97px}83%{background-position:-59px 17px}}
   .strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto auto 1fr;gap:70px 56px;max-width:1100px;margin:0 auto}

@@ -54,6 +54,14 @@ O visual dos quadros em `docs/knights/index.html` (script "wear" no fim do arqui
 - Regras do ui-ux-pro-max respeitadas: `prefers-reduced-motion` zera as animações, sem scroll-jacking, sem fontes externas, camadas decorativas `aria-hidden` e `pointer-events:none`.
 - Para outro clima, troque a cor do papel e a rampa de manchas; os filtros pesados (`feDisplacementMap`) ficaram de fora por custo.
 
+## Bordas botânicas (papel queimado, flores, musgo)
+
+`scripts/gen_hq_borders.py` gera os recortes em `docs/knights/b/` a partir de três imagens suas (ficam em `assets/src/`, fora do Git):
+rosas e folhas cortadas de uma gravura (flood fill do fundo, círculo irregular com borda suave, tinta preta e papel creme), borda queimada rasgada e
+textura de papel de uma folha queimada, e manchas de musgo procedurais (ruído + cor da foto, dessaturada). Tulipa e margarida são SVG desenhados à mão no mesmo estilo de gravura.
+No HTML, o script "worn comic decor" cria por quadro uma camada `.bot` com sprites espalhados pelo perímetro (semente por índice, cantos com rosa grande + folhas, musgo na borda de baixo) e refaz tudo ao redimensionar.
+Créditos e licenças em `docs/knights/b/CREDITS.md` (autoria das fontes ainda a confirmar).
+
 ## Armadilhas
 
 - `.m3u8` baixados do Pinterest são só a lista mestra (URIs relativas): sem a rede não há vídeo. O CDN público serve
