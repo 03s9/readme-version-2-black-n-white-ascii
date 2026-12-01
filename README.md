@@ -29,9 +29,9 @@ Fora do código: anime, mangá e música. Os cartões abaixo são dados reais (A
 
 ## Knights — capítulo
 
-<a href="https://03s9.github.io/readme-version-2-black-n-white-ascii/knights/#comic"><img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/knights-chapter.jpg" alt="Três quadros de vídeo em ASCII, montados em papel queimado com rosas, tulipas, margaridas e musgo nas bordas: o cavaleiro olhando o horizonte, ajoelhado na espada e deitado entre flores" title="Capítulo único — abra no site para ver animado" width="100%"></a>
+<a href="https://03s9.github.io/readme-version-2-black-n-white-ascii/knights/#comic"><img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/knights-chapter.jpg" alt="Três quadros de vídeo em ASCII, cercados de rosas, tulipas, margaridas e musgo: o cavaleiro olhando o horizonte, ajoelhado na espada e deitado entre flores" title="Capítulo único — abra no site para ver animado" width="100%"></a>
 
-Site: cavaleiros em ASCII sob chuva de dados, com faíscas no mouse, e uma rolagem com três vídeos convertidos em ASCII, em quadros de papel queimado cercados de rosas, tulipas, margaridas e musgo (animados no site; aqui, um quadro parado). Receita e conversor: [`video-ascii-comic/`](video-ascii-comic/README.md).
+Site: cavaleiros em ASCII sob chuva de dados, com faíscas no mouse, e uma rolagem com três vídeos convertidos em ASCII, em quadros cercados de rosas, tulipas, margaridas e musgo (animados no site; aqui, um quadro parado). Receita e conversor: [`video-ascii-comic/`](video-ascii-comic/README.md).
 
 <details>
 <summary><b>▶ Galeria ASCII (clique para abrir)</b></summary>
