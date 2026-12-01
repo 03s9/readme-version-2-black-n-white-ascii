@@ -8,6 +8,7 @@
 - **Testes:** só Chrome headless (sem erros de JS, layout ok em 1280×800). FPS em GPU real e toque **não medidos**.
 - **Design 'worn' (branch design/worn-comic):** quadros = filme sobre papel velho rasgado (clip-path com semente, grão, vincos, manchas, fitas, legenda tipo máquina de escrever, SFX carimbado). Prévia: `assets/knights-chapter.jpg`; OG da página: `docs/knights/og.jpg`.
 - **Bordas botânicas (branch design/botanical-borders):** rosas/folhas recortadas da gravura, tulipa e margarida em SVG, papel queimado, musgo procedural; sprites por quadro na camada `.bot`. Gerador: `scripts/gen_hq_borders.py`; ativos: `docs/knights/b/` (~0,8 MB).
+- **Removido a pedido (design/remove-paper-skins):** skins de papel (paper/scrap/burn/tape), quadro p4 com a frase "…e o campo continuou florindo". Layout: p1 largo; p2 ao lado do p3 vertical. Flores/musgo mantidos (se quiser tirar também, é só apagar a camada `.bot`).
 - **Riscos:** direitos dos vídeos (Pinterest); JSONs ≈1,8 MB no total; silhuetas lidas como "negativo" (rampa de densidade em vídeo escuro).
 - **Premissas:** "aba" = seção/rolagem; legendas e balão em PT foram escritos por mim (texto livre, troque à vontade).
 - **Imperfeito:** riscos diagonais ainda parecem rachaduras; o desgaste escurece o ASCII (pesado, talvez demais); mobile 390px só conferido por captura; FPS não medido (flicker de opacidade sobre canvas animado).
