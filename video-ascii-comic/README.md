@@ -44,10 +44,21 @@ Parâmetros que mudam o resultado:
 3. Passar o mouse acende e embaralha as células perto do cursor.
 4. O hero (canvas fixo) pausa quando a rolagem passa da primeira tela.
 
+## Visual: filme velho sobre papel rasgado
+
+O visual dos quadros em `docs/knights/index.html` (script "wear" no fim do arquivo + CSS `.panel`, `.paper`, `.wear`, `.grain`):
+
+- Cada quadro ganha por JS um papel de fundo cinza-creme manchado, girado -0,8° a +0,9°, com **borda rasgada** feita por `clip-path: polygon()` com semente por índice (≈60 pontos por lado, jitter 0,3–1,4%, mordidas ocasionais), mais um retalho escuro atrás e uma sombra preta suave.
+- Desgaste por camada `.wear`: vinheta funda, manchas (multiply), vincos, riscos verticais, poeira e fitas adesivas. Um único grão `feTurbulence` (data-URI) em `.comic`, animado com `steps()`; os quadros tremem de opacidade (0,94–1) devagar.
+- Legenda = tira de papel com texto de máquina de escrever (tinta `#1a1713`, contraste ≈8:1); efeito sonoro = carimbo gasto (máscara de ruído), sem animação de desenho animado; balão = bilhete datilografado.
+- Regras do ui-ux-pro-max respeitadas: `prefers-reduced-motion` zera as animações, sem scroll-jacking, sem fontes externas, camadas decorativas `aria-hidden` e `pointer-events:none`.
+- Para outro clima, troque a cor do papel e a rampa de manchas; os filtros pesados (`feDisplacementMap`) ficaram de fora por custo.
+
 ## Armadilhas
 
 - `.m3u8` baixados do Pinterest são só a lista mestra (URIs relativas): sem a rede não há vídeo. O CDN público serve
   `https://v1.pinimg.com/videos/iht/expMp4/<h0:2>/<h2:4>/<h4:6>/<hash>_720w.mp4` (o caminho `mc/…` dá 403).
+- Redimensionar apaga o canvas: o player repinta na hora (inclusive fora da tela), senão quadros não visíveis ficam pretos até entrarem.
 - Os vídeos não fecham em loop limpo; o player apenas reinicia. Para emenda suave, funda a cauda na cabeça antes de converter (veja `scripts/gen_ascii_galaxy.py`).
 - Direitos: os vídeos do exemplo vêm do Pinterest e não são seus. Os JSONs são uma conversão muito transformada, mas decida se
   quer publicá-los.

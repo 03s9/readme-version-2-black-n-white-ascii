@@ -27,6 +27,12 @@ Fora do código: anime, mangá e música. Os cartões abaixo são dados reais (A
 
 <img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/likings-music.svg" alt="Last.fm: últimas músicas ouvidas e top artistas" title="Last.fm" width="100%">
 
+## Knights — capítulo
+
+<a href="https://03s9.github.io/readme-version-2-black-n-white-ascii/knights/#comic"><img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/knights-chapter.jpg" alt="Três quadros de vídeo em ASCII, montados em papel velho e rasgado: o cavaleiro olhando o horizonte, ajoelhado na espada e deitado entre flores" title="Capítulo único — abra no site para ver animado" width="100%"></a>
+
+Site: cavaleiros em ASCII sob chuva de dados, com faíscas no mouse, e uma rolagem com três vídeos convertidos em ASCII (animados no site; aqui, um quadro parado). Receita e conversor: [`video-ascii-comic/`](video-ascii-comic/README.md).
+
 <details>
 <summary><b>▶ Galeria ASCII (clique para abrir)</b></summary>
 

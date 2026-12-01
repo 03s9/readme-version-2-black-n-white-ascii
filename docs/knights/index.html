@@ -2,6 +2,11 @@
 <html lang="pt-BR">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>03S9 — Knights</title>
+<meta name="description" content="Três cavaleiros em ASCII sob chuva de dados, com faíscas, e um capítulo de três vídeos convertidos em ASCII, em quadros de papel velho e rasgado.">
+<meta name="theme-color" content="#050505">
+<meta property="og:title" content="03S9 — Knights"><meta property="og:type" content="website">
+<meta property="og:description" content="Cavaleiros em ASCII, chuva de dados, faíscas e um capítulo em quadros rasgados.">
+<meta property="og:image" content="https://03s9.github.io/readme-version-2-black-n-white-ascii/knights/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <style>
   :root{--bg:#050505;--fg:#e8e8e8;--dim:#7c8797}
   *{box-sizing:border-box}
@@ -11,22 +16,38 @@
   .hero{height:100vh;position:relative}
   .cue{position:absolute;right:16px;bottom:12px;color:var(--dim);text-shadow:0 0 6px #000;animation:bob 1.6s ease-in-out infinite}
   @keyframes bob{50%{transform:translateY(5px)}}
-  .comic{position:relative;z-index:2;background:#050505;padding:72px 16px 110px;border-top:1px solid #222}
-  .comic h2{font:inherit;font-size:22px;letter-spacing:.14em;margin:0 auto 4px;max-width:1100px}
-  .comic .lead{max-width:1100px;margin:0 auto 30px;color:var(--dim)}
-  .strip{display:grid;grid-template-columns:repeat(12,1fr);gap:22px;max-width:1100px;margin:0 auto}
-  .panel{position:relative;margin:0;border:3px solid var(--fg);box-shadow:8px 8px 0 #2a2a2a;background:#000;line-height:0;overflow:hidden}
-  .panel canvas{width:100%;height:auto;display:block;cursor:crosshair}
+  :root{--paper:#cfc8b6;--ink:#1a1713;--grain:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 1.6 0 0 0 -.35'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");--rub:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09 .5' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 4.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .comic{position:relative;z-index:2;background:radial-gradient(ellipse at 50% 40%,transparent 35%,#000 105%),#0b0a09;padding:96px 34px 130px;isolation:isolate}
+  .comic h2{font:700 24px/1 ui-monospace,"SF Mono",Menlo,monospace;text-transform:uppercase;letter-spacing:.32em;margin:0 auto 10px;max-width:1100px;color:#bdb6a4;opacity:.85;-webkit-mask:var(--rub) 0 0/160px;mask:var(--rub) 0 0/160px;text-shadow:1px 1px 0 #000,-1px 0 0 rgba(255,255,255,.12)}
+  .comic h2::after{content:"";display:block;width:260px;height:2px;margin-top:10px;background:#bdb6a4;opacity:.5}
+  .comic .lead{max-width:1100px;margin:0 auto 46px;color:#8a8576}
+  .grain{position:absolute;inset:0;z-index:6;pointer-events:none;background:var(--grain);mix-blend-mode:overlay;opacity:.55;will-change:background-position;animation:grain .9s steps(1) infinite}
+  @keyframes grain{0%{background-position:0 0}16%{background-position:-37px 53px}33%{background-position:71px -29px}50%{background-position:-83px -61px}66%{background-position:29px 97px}83%{background-position:-59px 17px}}
+  .strip{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:auto auto 1fr;gap:44px 36px;max-width:1100px;margin:0 auto}
+  .panel{position:relative;align-self:start;margin:0;background:transparent;line-height:0;animation:flick 7s steps(1) infinite}
+  @keyframes flick{0%,100%{opacity:1}12%{opacity:.95}13%{opacity:1}47%{opacity:.94}48%{opacity:1}71%{opacity:.96}72%{opacity:.98}}
+  .panel>i{position:absolute;pointer-events:none}
+  .sh{inset:-6px;background:#000;box-shadow:0 18px 40px #000,0 4px 10px #000}
+  .scrap,.paper{background:var(--grain),radial-gradient(ellipse at 20% 80%,rgba(70,45,15,.5),transparent 45%),radial-gradient(ellipse at 85% 15%,rgba(60,50,30,.4),transparent 40%),#a69e8a;background-blend-mode:multiply,normal,normal,normal}
+  .scrap{inset:-30px -22px -26px -18px;filter:brightness(.62)}
+  .paper{inset:-16px;background-color:var(--paper);box-shadow:inset 0 0 38px 8px rgba(40,22,5,.7),inset 0 0 4px 1px rgba(0,0,0,.8)}
+  .panel>canvas{position:relative;z-index:1;width:100%;height:auto;display:block;cursor:crosshair;background:#000;outline:2px solid #0a0a0a;outline-offset:0;box-shadow:0 0 0 3px rgba(0,0,0,.65);filter:contrast(1.15) brightness(.95)}
+  .wear{inset:0;z-index:2;overflow:hidden;box-shadow:inset 0 0 70px 18px #000,inset 0 0 8px 2px #000}
+  .wear::before,.wear::after{content:"";position:absolute;inset:0}
+  .wear::before{mix-blend-mode:multiply;background:radial-gradient(ellipse at 82% 18%,rgba(120,85,35,.55),transparent 34%),radial-gradient(ellipse at 14% 88%,rgba(90,70,40,.5),transparent 30%),radial-gradient(circle at 60% 55%,rgba(70,60,45,.25),transparent 22%),linear-gradient(171deg,transparent 49.5%,rgba(0,0,0,.55) 50.2%,transparent 51%),linear-gradient(84deg,transparent 31.5%,rgba(0,0,0,.45) 32.2%,transparent 33%)}
+  .wear::after{background:linear-gradient(171deg,transparent 49.3%,rgba(255,255,255,.1) 49.8%,transparent 50.1%),linear-gradient(84deg,transparent 31.2%,rgba(255,255,255,.08) 31.8%,transparent 32.1%),linear-gradient(90deg,transparent 18%,rgba(255,255,255,.22) 18% calc(18% + 1px),transparent calc(18% + 1px) 71%,rgba(255,255,255,.14) 71% calc(71% + 1px),transparent calc(71% + 1px)),radial-gradient(circle at 23% 31%,rgba(255,255,255,.55) 0 1px,transparent 1.6px),radial-gradient(circle at 67% 74%,rgba(255,255,255,.45) 0 1.2px,transparent 2px),radial-gradient(circle at 88% 42%,rgba(255,255,255,.4) 0 1px,transparent 1.5px),radial-gradient(circle at 41% 12%,rgba(255,255,255,.35) 0 1px,transparent 1.5px),radial-gradient(circle at 9% 57%,rgba(255,255,255,.4) 0 1.3px,transparent 2px)}
+  .panel:nth-child(even) .wear{transform:scaleX(-1)}
+  .tape{z-index:3;width:84px;height:26px;background:rgba(150,148,140,.45);box-shadow:0 1px 3px rgba(0,0,0,.6);border-left:1px dashed rgba(0,0,0,.25);border-right:1px dashed rgba(0,0,0,.25)}
   .p1{grid-column:1/-1} .p2{grid-column:1/8} .p3{grid-column:8/-1;grid-row:2/4} .p4{grid-column:1/8;grid-row:3}
-  .cap{position:absolute;left:0;top:0;background:var(--fg);color:#050505;padding:3px 10px;font:700 12px/1.4 ui-monospace,monospace;letter-spacing:.12em}
-  .sfx{position:absolute;right:14px;bottom:10px;font:900 italic clamp(26px,5vw,60px)/1 Impact,"Arial Black",sans-serif;color:transparent;-webkit-text-stroke:2px var(--fg);transform:rotate(-6deg);letter-spacing:.04em;pointer-events:none;animation:wob 2.4s ease-in-out infinite}
-  .s2{left:14px;right:auto;bottom:10px;transform:rotate(4deg)}
-  @keyframes wob{50%{transform:rotate(-3deg) scale(1.06)}}
-  .p4{display:grid;place-items:center;line-height:1.5;padding:26px;background:radial-gradient(#2c2c2c 1px,transparent 1.4px) 0 0/7px 7px,#050505}
-  .p4 .bal{background:var(--fg);color:#050505;padding:14px 18px;border-radius:50% / 40%;max-width:420px;text-align:center;font-weight:700;position:relative}
-  .p4 .bal::after{content:"";position:absolute;left:30px;bottom:-16px;border:10px solid transparent;border-top:18px solid var(--fg);border-bottom:0}
-  @media(max-width:760px){.p2,.p3,.p4{grid-column:1/-1;grid-row:auto}}
-  @media(prefers-reduced-motion:reduce){.sfx,.cue{animation:none}}
+  .cap{position:absolute;z-index:4;left:-6px;top:-22px;background:#bcb49f;color:var(--ink);padding:5px 14px 4px;font:700 12px/1.4 ui-monospace,"Courier New",monospace;text-transform:uppercase;letter-spacing:.2em;text-shadow:1px 0 0 rgba(26,23,19,.45);transform:rotate(-1.6deg);box-shadow:inset 0 0 10px rgba(60,40,10,.55);filter:drop-shadow(0 3px 3px #000)}
+  .p2 .cap{transform:rotate(1.2deg)} .p3 .cap{transform:rotate(-.8deg)}
+  .sfx{position:absolute;z-index:4;right:22px;bottom:16px;font:900 clamp(28px,5.4vw,66px)/1 Impact,Haettenschweiler,"Arial Narrow Bold","Arial Black",sans-serif;text-transform:uppercase;color:#d9d3c3;opacity:.5;letter-spacing:.05em;transform:rotate(-4deg);pointer-events:none;mix-blend-mode:screen;-webkit-mask:var(--rub) 0 0/160px;mask:var(--rub) 0 0/160px;text-shadow:2px 1px 0 rgba(0,0,0,.6)}
+  .s2{left:22px;right:auto;transform:rotate(3deg)}
+  .p4{align-self:stretch;display:grid;place-items:center;line-height:1.5;padding:30px;min-height:150px;background:transparent}
+  .p4 .gr{inset:0;background:var(--grain),radial-gradient(#3a3a38 1px,transparent 1.5px) 0 0/7px 7px,radial-gradient(ellipse at 70% 30%,rgba(70,55,35,.5),transparent 55%),#161514;box-shadow:inset 0 0 60px 10px #000,0 0 0 3px rgba(0,0,0,.65);filter:brightness(.42) contrast(1.25)}
+  .p4 .bal{position:relative;z-index:4;background:var(--grain),#b9b19b;background-blend-mode:multiply,normal;color:var(--ink);padding:16px 22px;max-width:380px;text-align:left;font:700 13px/1.6 ui-monospace,"Courier New",monospace;text-transform:uppercase;letter-spacing:.14em;text-shadow:1px 0 0 rgba(26,23,19,.4);transform:rotate(1.4deg);filter:drop-shadow(0 4px 5px #000)}
+  @media(max-width:760px){.comic{padding-inline:26px}.p2,.p3,.p4{grid-column:1/-1;grid-row:auto}.strip{gap:50px;grid-template-rows:none}.p4{align-self:start}}
+  @media(prefers-reduced-motion:reduce){.cue{animation:none}.grain,.panel{animation:none}}
   .ui{z-index:5;background:linear-gradient(#050505cc,#05050500);padding:4px 0 14px;left:0;right:0;padding-inline:16px}
   .ui{position:fixed;left:16px;right:16px;top:0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;pointer-events:none;text-shadow:0 0 6px #000}
   .ui h1{font:inherit;margin:0;letter-spacing:.12em;font-size:15px}
@@ -37,19 +58,52 @@
 <div class="hero"><canvas id="c" aria-label="Três cavaleiros em ASCII sob chuva de dados; mova o mouse para soltar faíscas, clique para uma explosão" role="img"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="ui"><h1>03S9 // KNIGHTS</h1>
-  <nav><a href="../">cursor</a> · <a href="../cat-butterfly/">cat × butterfly</a></nav></div>
+  <nav><a href="#comic">capítulo ↓</a> · <a href="../">cursor</a> · <a href="../cat-butterfly/">cat × butterfly</a></nav></div>
 <div class="hint" id="hint">mova o mouse · clique = explosão · segure = chuva de faíscas · espaço pausa</div>
 <div class="cue" aria-hidden="true">role ↓</div></div>
 <main class="comic" id="comic">
+  <div class="grain" aria-hidden="true"></div>
   <h2>CAPÍTULO ÚNICO</h2>
   <p class="lead">Três quadros, o mesmo cavaleiro. Cada vídeo foi convertido em ASCII e anima quando entra na tela; passe o mouse para acender os caracteres.</p>
   <section class="strip">
-    <figure class="panel p1"><canvas data-src="v1.json" aria-label="Cavaleiro de pé, de costas, olhando o horizonte, em ASCII animado" role="img"></canvas><figcaption class="cap">I — O HORIZONTE</figcaption><span class="sfx">WHOOOSH</span></figure>
-    <figure class="panel p2"><canvas data-src="v2.json" aria-label="Cavaleiro ajoelhado apoiado na espada, em ASCII animado" role="img"></canvas><figcaption class="cap">II — O PESO DA ESPADA</figcaption><span class="sfx s2">CLANK…</span></figure>
+    <figure class="panel p1"><canvas data-src="v1.json" aria-label="Cavaleiro de pé, de costas, olhando o horizonte, em ASCII animado" role="img"></canvas><figcaption class="cap">I — O HORIZONTE</figcaption><span class="sfx" aria-hidden="true">WHOOOSH</span></figure>
+    <figure class="panel p2"><canvas data-src="v2.json" aria-label="Cavaleiro ajoelhado apoiado na espada, em ASCII animado" role="img"></canvas><figcaption class="cap">II — O PESO DA ESPADA</figcaption><span class="sfx s2" aria-hidden="true">CLANK…</span></figure>
     <figure class="panel p3"><canvas data-src="v3.json" aria-label="Cavaleiro deitado entre flores, em ASCII animado" role="img"></canvas><figcaption class="cap">III — O DESCANSO</figcaption></figure>
     <div class="panel p4"><div class="bal">…e o campo continuou florindo.</div></div>
   </section>
 </main>
+<script>
+// ---- worn comic decor: seeded torn edges, paper backing, wear layers (decorative, aria-hidden) --------------
+(() => {
+  const rng = s => () => (s = Math.imul(s ^ s >>> 15, 2246822507) + 0x9e3779b9 | 0, ((s ^ s >>> 13) >>> 0) / 4294967296);
+  // ragged polygon around a box: n points per side, jitter j (%), occasional bigger bites
+  const torn = (seed, n = 56, j = 1) => {
+    const r = rng(seed * 7919 + 13), pts = [], d = () => { const b = r() < .07 ? 2.4 + r() * 2.2 : 0; return (.3 + r() * j + b).toFixed(2); };
+    for (let i = 0; i < n; i++) pts.push((i / n * 100).toFixed(2) + "% " + d() + "%");
+    for (let i = 0; i < n; i++) pts.push((100 - d()) + "% " + (i / n * 100).toFixed(2) + "%");
+    for (let i = 0; i < n; i++) pts.push((100 - i / n * 100).toFixed(2) + "% " + (100 - d()) + "%");
+    for (let i = 0; i < n; i++) pts.push(d() + "% " + (100 - i / n * 100).toFixed(2) + "%");
+    return "polygon(" + pts.join(",") + ")";
+  };
+  const mk = (cls, extra) => { const e = document.createElement("i"); e.className = cls; e.setAttribute("aria-hidden", "true"); if (extra) Object.assign(e.style, extra); return e; };
+  document.querySelectorAll(".panel").forEach((p, k) => {
+    const rot = [-.8, .6, .9, -.5][k % 4], a = k * 4 + 1;
+    const pre = [mk("sh"), mk("scrap", { clipPath: torn(a + 1, 64, 1.2), transform: `rotate(${(-rot * 1.6).toFixed(2)}deg)` }),
+      mk("paper", { clipPath: torn(a, 60, 1.1), transform: `rotate(${rot}deg)` })];
+    if (p.classList.contains("p4")) pre.push(mk("gr", { clipPath: torn(a + 2, 50, .7) }));
+    p.prepend(...pre);
+    p.append(mk("wear"));
+    const t1 = mk("tape", { left: "-26px", top: "-14px", transform: `rotate(${-38 + k * 6}deg)` }), t2 = mk("tape", { right: "-30px", bottom: "-12px", transform: `rotate(${-32 - k * 5}deg)` });
+    p.append(t1); if (k % 2 === 0) p.append(t2);
+    const cap = p.querySelector(".cap"); if (cap) cap.style.clipPath = torn(a + 3, 14, 3.5);
+    const bal = p.querySelector(".bal"); if (bal) bal.style.clipPath = torn(a + 4, 30, 2);
+  });
+  // ragged top edge between hero and comic (px y so the tear is a constant height at any scale)
+  const c = document.getElementById("comic"), r = rng(4242), up = [];
+  for (let i = 0; i <= 90; i++) up.push((i / 90 * 100).toFixed(2) + "% " + (3 + r() * 11 + (r() < .08 ? 10 + r() * 14 : 0)).toFixed(1) + "px");
+  c.style.clipPath = "polygon(" + up.join(",") + ",100% 100%,0 100%)";
+})();
+</script>
 <script>
 const RAMP = " .:-=+*#%@", RAIN = ".:-=+*#%@01", FONT = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -222,7 +276,7 @@ addEventListener("resize", size);
   async function init(cv) {
     const d = await (await fetch(cv.dataset.src)).json();
     const P = { cv, ctx: cv.getContext("2d"), d, fr: b64(d.frames), tint: b64(d.tint), on: false, last: -1, t0: 0, mx: -99, my: -99 };
-    P.size = () => { const dpr = dprC(), w = cv.clientWidth || 600; P.cw = w / d.cols; P.ch = P.cw * d.aspect; cv.width = Math.round(w * dpr); cv.height = Math.round(P.ch * d.rows * dpr); P.dpr = dpr; P.last = -1; };
+    P.size = () => { const dpr = dprC(), w = cv.clientWidth || 600; P.cw = w / d.cols; P.ch = P.cw * d.aspect; cv.width = Math.round(w * dpr); cv.height = Math.round(P.ch * d.rows * dpr); P.dpr = dpr; P.last = -1; draw(P, P.cur ?? Math.floor(d.n / 3)); };   // resizing clears the canvas: repaint now, even off-screen
     cv.addEventListener("pointermove", e => { const r = cv.getBoundingClientRect(); P.mx = (e.clientX - r.left) / P.cw; P.my = (e.clientY - r.top) / P.ch; P.last = -1; });
     cv.addEventListener("pointerleave", () => { P.mx = P.my = -99; P.last = -1; });
     P.size(); new ResizeObserver(P.size).observe(cv);
@@ -230,6 +284,7 @@ addEventListener("resize", size);
   }
   function draw(P, f) {
     const { ctx, d, cw, ch } = P, N = d.cols * d.rows, off = f * N, W = d.cols * cw, Hh = d.rows * ch;
+    P.cur = f;
     ctx.setTransform(P.dpr, 0, 0, P.dpr, 0, 0); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, Hh);
     ctx.font = `700 ${ch * .88}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const buckets = new Map(), top = d.levels - 1;
