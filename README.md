@@ -17,6 +17,16 @@ Sou o Vitor. Trabalho com engenharia de dados, backend e ferramentas de IA: pipe
 - **Stack:** Python, SQL, Polars, DuckDB, Rust, Java, TypeScript, FastAPI, Pydantic, Docker.
 - **Agora:** explorando motores de dados nativos e mineração de papers do arXiv. Aberto a conversar sobre dados, backend e automação com IA.
 
+## Likings
+
+<img src="https://raw.githubusercontent.com/03s9/readme-version-2-black-n-white-ascii/main/assets/likings-galaxy.gif" alt="Galáxia espiral em ASCII, girando devagar" title="Campo de partículas — galáxia em ASCII contínuo" width="100%">
+
+Fora do código: anime, mangá e música. Os cartões abaixo são dados reais (AniList e Last.fm), atualizados pelo workflow do meu perfil principal.
+
+<img src="https://raw.githubusercontent.com/03s9/03s9/main/assets/generated/anilist.svg" alt="AniList: estatísticas de anime e mangá, o que estou assistindo e lendo e meus favoritos" title="AniList" width="100%">
+
+<img src="https://raw.githubusercontent.com/03s9/03s9/main/assets/generated/music.svg" alt="Last.fm: últimas músicas ouvidas e top artistas" title="Last.fm" width="100%">
+
 <details>
 <summary><b>▶ Galeria ASCII (clique para abrir)</b></summary>
 
