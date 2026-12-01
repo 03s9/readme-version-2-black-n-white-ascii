@@ -1,4 +1,4 @@
-"""Animated ASCII SVGs (data rain, black & white). Pure SVG + CSS: runs inside GitHub's <img>, no JS.
+"""Animated ASCII SVGs (data rain, source-coloured density ASCII on black paper). Pure SVG + CSS: runs inside GitHub's <img>, no JS.
 
 Run: python3 scripts/gen_ascii_svg.py   (needs pillow + numpy)
 Out: assets/rain-{stream,sword,portrait}.svg
@@ -12,12 +12,13 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont
 
 from gen_ascii_knight import CHARS, CONTRAST, EXPOSURE, LEVELS, LONG, ROOT, SOURCES, ASSETS, FONT, build_atlas, delin, lin, load_source
 
 CW = 4.0  # SVG units per cell column; row height = CW * 1.9
 RAMP = " .:-=+*#%@"
+GAIN = 2.2  # ink colour gain on the source colour
 STRIDE = 3  # one stream every 3rd column (was every column: ~3x fewer animated nodes)
 
 
@@ -33,39 +34,38 @@ def knight_rows(path):
     lum = np.clip(np.clip((delin(lum) - 0.5) * CONTRAST + 0.5, 0, 1) * EXPOSURE, 0, 1)
     idx = np.clip((lum * (LEVELS - 1) + 0.5).astype(int), 0, LEVELS - 1)
     ramp = [CHARS[i] for i in pick]
-    return ["".join(ramp[v] for v in row) for row in idx], cols, rows
+    return ["".join(ramp[v] for v in row) for row in idx], cols, rows, small
 
 
-def base_png(lines, cols, rows, light):
+def base_png(lines, cols, rows, rgb):
     """Knight layer rasterised once (2x) so the browser does not re-lay-out ~22k glyphs every animation frame."""
     sc, ch = 2, CW * 1.9
-    im = Image.new("L", (round(cols * CW * sc), round(rows * ch * sc)), 0)
+    im = Image.new("RGB", (round(cols * CW * sc), round(rows * ch * sc)), 0)
     d, f = ImageDraw.Draw(im), ImageFont.truetype(FONT, round(ch * 0.88 * sc))
     for r, line in enumerate(lines):
         for c, g in enumerate(line):
             if g != " ":
-                d.text(((c + .5) * CW * sc, (r + .5) * ch * sc), g, font=f, fill=128, anchor="mm")
-    if light:
-        im = ImageOps.invert(im)
+                col = tuple(int(255 * min(1, v * GAIN)) for v in rgb[r, c])  # source colour of the cell, box-reduced
+                d.text(((c + .5) * CW * sc, (r + .5) * ch * sc), g, font=f, fill=col, anchor="mm")
     buf = io.BytesIO()
-    im.quantize(16).save(buf, "PNG", optimize=True)
+    im.quantize(64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(buf, "PNG", optimize=True)
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def build(path, seed, light=False):
+def build(path, seed):
     rnd = random.Random(seed)
-    lines, cols, rows = knight_rows(path)
+    lines, cols, rows, rgb = knight_rows(path)
     ch = CW * 1.9
     w, h = cols * CW, rows * ch
     fs = ch * 0.88
-    bg, ink = ("#fff", "#000") if light else ("#000", "#fff")
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {w:g} {h:.1f}" width="{w:g}" height="{h:.0f}" role="img" aria-label="Cavaleiro em ASCII preto e branco sob chuva de dados">',
+    bg, ink = "#000", "#fff"  # paper #000000; falling streams stay white
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {w:g} {h:.1f}" width="{w:g}" height="{h:.0f}" role="img" aria-label="Cavaleiro em ASCII colorido sob chuva de dados">',
            f'<style>text{{font:{fs:.2f}px ui-monospace,Menlo,Consolas,monospace;fill:{ink}}}'
            f'.c{{animation:f linear infinite}}'
            f'@keyframes f{{to{{transform:translateY({h + 14 * ch:.0f}px)}}}}'
            '@media(prefers-reduced-motion:reduce){.c{animation:none}}</style>',
            f'<rect width="100%" height="100%" fill="{bg}"/>',
-           f'<image width="{w:g}" height="{h:.1f}" href="data:image/png;base64,{base_png(lines, cols, rows, light)}"/>']
+           f'<image width="{w:g}" height="{h:.1f}" href="data:image/png;base64,{base_png(lines, cols, rows, rgb)}"/>']
     for c in range(1, cols, STRIDE):
         n = rnd.randint(7, 14)
         dur = rnd.uniform(3.5, 8)
@@ -82,10 +82,9 @@ def build(path, seed, light=False):
 def main():
     dst = ROOT / "assets"
     for i, (name, f) in enumerate(SOURCES.items()):
-        for light in (False, True):
-            svg = build(ASSETS / f, i, light)
-            (dst / f"rain-{name}{'-light' if light else ''}.svg").write_text(svg, encoding="utf-8")
-            print(name, "light" if light else "dark", len(svg) // 1024, "KB")
+        svg = build(ASSETS / f, i)
+        (dst / f"rain-{name}.svg").write_text(svg, encoding="utf-8")
+        print(name, len(svg) // 1024, "KB")
 
 
 if __name__ == "__main__":
